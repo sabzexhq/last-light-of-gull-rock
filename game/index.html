@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Light of Gull Rock — a point &amp; click adventure</title>
+<style>
+  :root{
+    --ink:#f4ead8; --ink-dim:#cbbd9d; --panel:rgba(16,20,38,.82);
+    --panel-border:rgba(244,234,216,.28); --gold:#e8b64c; --gold-soft:#f6d488;
+    --accent:#7fb5a3; --danger:#d97b6c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:#0a0d1c; color:var(--ink);
+    font-family:Georgia,'Times New Roman',serif;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  #stage{
+    position:relative; width:min(1280px,100vw); aspect-ratio:16/9;
+    max-height:100vh; background:#10142a; overflow:hidden;
+    box-shadow:0 0 60px rgba(0,0,0,.8); user-select:none;
+  }
+  svg#scene{display:block; width:100%; height:100%;}
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    position:absolute; top:0; left:0; right:0; z-index:5;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:12px 16px 0; pointer-events:none;
+    text-shadow:0 1px 4px rgba(0,0,0,.8);
+  }
+  #topbar h1{font-size:21px; letter-spacing:.5px; font-weight:600; color:var(--ink);}
+  #topbar h1 small{display:block; font-size:12px; color:var(--ink-dim); font-style:italic; letter-spacing:.3px;}
+  #clock{
+    font-size:13px; color:var(--ink-dim); text-align:right; line-height:1.5;
+    background:var(--panel); border:1px solid var(--panel-border);
+    border-radius:8px; padding:6px 10px; pointer-events:auto;
+  }
+  #clock b{color:var(--gold-soft); font-size:14px;}
+
+  /* ---------- hotspots ---------- */
+  .hotspot{cursor:pointer; outline:none;}
+  .hotspot .ring{
+    fill:rgba(232,182,76,0); stroke:var(--gold); stroke-width:2.5;
+    stroke-dasharray:6 5; opacity:0; transition:opacity .25s;
+    animation:spin 14s linear infinite; transform-origin:center; transform-box:fill-box;
+  }
+  .hotspot .spark{fill:var(--gold-soft); opacity:0; animation:sparkle 2.6s ease-in-out infinite;}
+  .hotspot:hover .ring, .hotspot:focus-visible .ring, .hotspot.kb-focus .ring{opacity:.95;}
+  .hotspot:hover .spark, .hotspot:focus-visible .spark{opacity:1;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes sparkle{0%,100%{opacity:.15; transform:scale(.8);} 50%{opacity:.95; transform:scale(1.15);}}
+  .hotspot .spark{transform-origin:center; transform-box:fill-box;}
+  .hotspot-label{
+    font-family:Georgia,serif; font-size:13px; fill:var(--ink);
+    paint-order:stroke; stroke:rgba(5,8,20,.9); stroke-width:4px; stroke-linejoin:round;
+    opacity:0; transition:opacity .2s; pointer-events:none;
+  }
+  .hotspot:hover .hotspot-label, .hotspot:focus-visible .hotspot-label, .hotspot.kb-focus .hotspot-label{opacity:1;}
+
+  /* ---------- dialogue ---------- */
+  #dialogue{
+    position:absolute; left:50%; transform:translateX(-50%);
+    bottom:96px; width:min(760px,92%); z-index:6; pointer-events:none;
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
+    padding:12px 16px 11px; min-height:64px; backdrop-filter:blur(2px);
+  }
+  #dialogue .who{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-bottom:3px;}
+  #dialogue .line{font-size:16.5px; line-height:1.45; font-style:italic;}
+  #dialogue .line .caret{display:inline-block; width:8px; animation:blink 1s steps(1) infinite; color:var(--gold);}
+  @keyframes blink{50%{opacity:0;}}
+
+  /* ---------- inventory ---------- */
+  #inventory{
+    position:absolute; left:50%; transform:translateX(-50%); bottom:14px; z-index:6;
+    display:flex; align-items:center; gap:10px; pointer-events:none;
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:12px;
+    padding:8px 14px;
+  }
+  #inventory .inv-title{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ink-dim); margin-right:2px;}
+  .slot{
+    width:64px; height:64px; border-radius:10px; cursor:pointer; pointer-events:auto;
+    border:2px solid rgba(244,234,216,.22); background:rgba(244,234,216,.06);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    transition:border-color .15s, background .15s, transform .1s; position:relative;
+  }
+  .slot:hover{border-color:var(--gold); transform:translateY(-2px);}
+  .slot.selected{border-color:var(--gold); background:rgba(232,182,76,.18); box-shadow:0 0 14px rgba(232,182,76,.45);}
+  .slot:focus-visible{outline:2px solid var(--gold-soft); outline-offset:2px;}
+  .slot svg{width:38px; height:38px;}
+  .slot span{font-size:10.5px; color:var(--ink-dim); letter-spacing:.3px;}
+  .slot.selected span{color:var(--gold-soft);}
+  #hint{font-size:12.5px; color:var(--ink-dim); font-style:italic; max-width:210px; line-height:1.35; text-align:left;}
+
+  /* ---------- win overlay ---------- */
+  #win{
+    position:absolute; inset:0; z-index:10; display:none;
+    align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    background:radial-gradient(ellipse at 50% 42%, rgba(232,182,76,.28), rgba(6,8,20,.82) 70%);
+  }
+  #win.show{display:flex;}
+  #win h2{font-size:40px; color:var(--gold-soft); text-shadow:0 2px 18px rgba(0,0,0,.9); letter-spacing:1px;}
+  #win p{font-size:17px; line-height:1.6; color:var(--ink); max-width:560px; margin:12px 0 6px; font-style:italic;}
+  #win .stats{font-size:14px; color:var(--ink-dim); margin:8px 0 18px; font-style:normal;}
+  #win button{
+    font-family:Georgia,serif; font-size:16px; padding:11px 26px; cursor:pointer;
+    color:#1a1405; background:linear-gradient(180deg,var(--gold-soft),var(--gold));
+    border:none; border-radius:999px; box-shadow:0 4px 18px rgba(0,0,0,.5);
+  }
+  #win button:hover{filter:brightness(1.08);}
+  #win button:focus-visible{outline:3px solid #fff; outline-offset:3px;}
+
+  /* ---------- scene animation ---------- */
+  .bob{animation:bob 3.4s ease-in-out infinite; transform-origin:50% 100%; transform-box:fill-box;}
+  @keyframes bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(-2.5px);}}
+  .smoke{animation:smoke 7s linear infinite; opacity:0;}
+  @keyframes smoke{0%{opacity:.0; transform:translateY(0) scale(.7);} 15%{opacity:.5;} 100%{opacity:0; transform:translateY(-46px) translateX(10px) scale(1.5);}}
+  .waves{animation:waveShift 9s ease-in-out infinite alternate;}
+  @keyframes waveShift{from{transform:translateX(0);} to{transform:translateX(-14px);}}
+  .beam{opacity:0; transition:opacity 1.2s; transform-origin:258px 128px;}
+  .beam.on{opacity:.85; animation:sweep 6s ease-in-out infinite alternate;}
+  @keyframes sweep{from{transform:rotate(-16deg);} to{transform:rotate(14deg);}}
+  .lamp-glow{opacity:0; transition:opacity 1s;}
+  .lamp-glow.on{opacity:1;}
+  .ship-move{transition:transform 4s ease-in-out;}
+  #ship{transition:opacity 2s;}
+  .flicker{animation:flicker 4s ease-in-out infinite;}
+  @keyframes flicker{0%,100%{opacity:.85;} 45%{opacity:1;} 55%{opacity:.7;} 60%{opacity:.95;}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- ======================= PAINTED SCENE (all original SVG art) ======================= -->
+  <svg id="scene" viewBox="0 0 1280 720" role="img"
+       aria-label="A painted dusk scene: a lighthouse on Gull Rock, a keeper's cottage, and the keeper Mara standing by the door.">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1b2148"/><stop offset=".45" stop-color="#3a3560"/>
+        <stop offset=".72" stop-color="#8a5a63"/><stop offset="1" stop-color="#d98d4e"/>
+      </linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4a3a52"/><stop offset=".35" stop-color="#2c3350"/>
+        <stop offset="1" stop-color="#141b36"/>
+      </linearGradient>
+      <linearGradient id="moonpath" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6d488" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#f6d488" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="tower" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#e8ddc8"/><stop offset=".55" stop-color="#f4ead6"/>
+        <stop offset="1" stop-color="#c9b896"/>
+      </linearGradient>
+      <linearGradient id="towerRed" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#a84a3c"/><stop offset=".55" stop-color="#c05b45"/>
+        <stop offset="1" stop-color="#8e3a2e"/>
+      </linearGradient>
+      <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3c3a4e"/><stop offset="1" stop-color="#171828"/>
+      </linearGradient>
+      <linearGradient id="cottageWall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b7a586"/><stop offset="1" stop-color="#8d7c60"/>
+      </linearGradient>
+      <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/>
+        <stop offset=".5" stop-color="#f6c453" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#f6c453" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="winGlow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffd97a" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#ffd97a" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .06 0"/>
+        <feComposite operator="over" in2="SourceGraphic"/>
+      </filter>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="1.2"/>
+      </filter>
+    </defs>
+
+    <!-- sky -->
+    <rect x="0" y="0" width="1280" height="360" fill="url(#sky)"/>
+    <g fill="#f4ead8">
+      <circle cx="90" cy="70" r="1.6" opacity=".8"/><circle cx="210" cy="120" r="1.2" opacity=".6"/>
+      <circle cx="330" cy="55" r="1.8" opacity=".9"/><circle cx="470" cy="95" r="1.1" opacity=".5"/>
+      <circle cx="620" cy="48" r="1.5" opacity=".7"/><circle cx="760" cy="110" r="1.2" opacity=".6"/>
+      <circle cx="900" cy="60" r="1.7" opacity=".8"/><circle cx="1050" cy="100" r="1.2" opacity=".55"/>
+      <circle cx="1180" cy="55" r="1.6" opacity=".8"/><circle cx="540" cy="150" r="1" opacity=".45"/>
+      <circle cx="990" cy="160" r="1" opacity=".4"/><circle cx="150" cy="180" r="1" opacity=".4"/>
+    </g>
+    <!-- moon -->
+    <circle cx="1055" cy="105" r="34" fill="#f6e7bd" opacity=".95"/>
+    <circle cx="1055" cy="105" r="52" fill="#f6e7bd" opacity=".14"/>
+    <circle cx="1044" cy="96" r="7" fill="#e3cf9d" opacity=".7"/>
+    <circle cx="1066" cy="114" r="5" fill="#e3cf9d" opacity=".6"/>
+    <!-- clouds -->
+    <g fill="#5c4a63" opacity=".55" filter="url(#soft)">
+      <ellipse cx="300" cy="130" rx="120" ry="16"/><ellipse cx="420" cy="150" rx="90" ry="12"/>
+      <ellipse cx="880" cy="200" rx="140" ry="14"/><ellipse cx="1010" cy="222" rx="80" ry="10"/>
+    </g>
+
+    <!-- sea -->
+    <rect x="0" y="330" width="1280" height="390" fill="url(#sea)"/>
+    <polygon points="1000,330 1120,330 1180,535 940,535" fill="url(#moonpath)" opacity=".25"/>
+    <g class="waves" stroke="#8a7a8a" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round">
+      <path d="M40 370 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M300 410 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M700 390 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M1020 440 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M180 470 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M820 490 q 30 -10 60 0 t 60 0 t 60 0"/>
+    </g>
+    <!-- the Meridian, seen through the telescope -->
+    <g id="ship" opacity="0">
+      <g transform="translate(0,-140)">
+        <path d="M905 468 l 70 0 l -8 14 l -54 0 z" fill="#1c1a2e"/>
+        <rect x="930" y="440" width="4" height="28" fill="#1c1a2e"/>
+        <rect x="952" y="440" width="4" height="28" fill="#1c1a2e"/>
+        <path d="M934 442 l 18 0 l 0 20 l -18 0 z" fill="#e8ddc8" opacity=".85"/>
+        <path d="M956 442 l 16 0 l 0 18 l -16 0 z" fill="#e8ddc8" opacity=".7"/>
+        <circle cx="940" cy="436" r="2.5" fill="#f6d488"/>
+      </g>
+    </g>
+
+    <!-- rocks + headland -->
+    <path d="M0 720 L0 480 Q 200 458 420 476 Q 640 494 900 474 Q 1100 460 1280 478 L1280 720 Z" fill="url(#rock)"/>
+    <path d="M0 720 L0 560 Q 60 520 130 548 Q 210 580 300 552 Q 380 528 470 560 L 520 720 Z" fill="url(#rock)"/>
+    <path d="M760 720 L820 600 Q 900 560 990 585 Q 1100 615 1180 580 Q 1240 560 1280 585 L1280 720 Z" fill="url(#rock)"/>
+    <path d="M330 720 L360 640 Q 420 610 500 632 Q 560 650 620 636 L 660 720 Z" fill="#232338"/>
+    <!-- grass tufts -->
+    <g transform="translate(0,-130)" stroke="#4d5a3a" stroke-width="2.5" fill="none" stroke-linecap="round">
+      <path d="M120 600 q -4 -16 2 -26 M132 602 q 2 -18 8 -26 M144 601 q 8 -14 14 -20"/>
+      <path d="M860 640 q -4 -16 2 -26 M872 642 q 2 -18 8 -26 M884 641 q 8 -14 14 -20"/>
+      <path d="M420 668 q -4 -14 2 -24 M432 670 q 2 -16 8 -24"/>
+    </g>
+
+    <!-- ============ LIGHTHOUSE (hotspot 1: the great lantern) ============ -->
+    <g id="lighthouse">
+      <!-- light beam (hidden until lit) -->
+      <polygon id="beam" class="beam" points="258,128 1280,60 1280,210" fill="url(#lampGlow)"/>
+      <polygon id="beam2" class="beam" points="258,128 -40,180 -40,60" fill="url(#lampGlow)" opacity=".6"/>
+      <!-- tower -->
+      <path d="M196 560 L214 210 L302 210 L320 560 Z" fill="url(#tower)"/>
+      <path d="M206 470 L310 470 L306 400 L210 400 Z" fill="url(#towerRed)"/>
+      <path d="M212 330 L304 330 L300 268 L216 268 Z" fill="url(#towerRed)"/>
+      <path d="M196 560 L214 210 L302 210 L320 560 Z" fill="none" stroke="#00000033" stroke-width="2"/>
+      <!-- gallery + lantern room -->
+      <rect x="196" y="196" width="124" height="16" rx="4" fill="#2c2a3a"/>
+      <rect x="222" y="118" width="72" height="80" rx="6" fill="#2c2a3a"/>
+      <rect x="230" y="126" width="56" height="64" rx="4" fill="#3a3f5e"/>
+      <line x1="258" y1="126" x2="258" y2="190" stroke="#2c2a3a" stroke-width="4"/>
+      <line x1="230" y1="158" x2="286" y2="158" stroke="#2c2a3a" stroke-width="4"/>
+      <!-- lamp -->
+      <circle id="lampCore" cx="258" cy="158" r="13" fill="#5a5470"/>
+      <circle id="lampGlowC" class="lamp-glow" cx="258" cy="158" r="46" fill="url(#lampGlow)"/>
+      <path d="M214 118 L302 118 L292 100 L224 100 Z" fill="#a84a3c"/>
+      <circle cx="258" cy="98" r="6" fill="#e8b64c"/>
+      <!-- windows on the tower -->
+      <rect x="250" y="360" width="16" height="24" rx="8" fill="#2c3350" stroke="#c9b896" stroke-width="2"/>
+      <rect x="252" y="500" width="14" height="20" rx="7" fill="#2c3350" stroke="#c9b896" stroke-width="2"/>
+    </g>
+
+    <!-- ============ COTTAGE ============ -->
+    <g transform="translate(0,-120)">
+    <g id="cottage">
+      <rect x="560" y="540" width="210" height="120" rx="6" fill="url(#cottageWall)"/>
+      <path d="M545 548 L665 478 L785 548 Z" fill="#6e3f36"/>
+      <path d="M545 548 L665 478 L785 548" fill="none" stroke="#4a2a24" stroke-width="3"/>
+      <rect x="730" y="488" width="22" height="52" fill="#8d7c60"/>
+      <rect x="726" y="482" width="30" height="10" rx="3" fill="#6e3f36"/>
+      <circle class="smoke" cx="741" cy="478" r="7" fill="#cbbdb0"/>
+      <circle class="smoke" cx="741" cy="478" r="7" fill="#cbbdb0" style="animation-delay:2.4s"/>
+      <circle class="smoke" cx="741" cy="478" r="7" fill="#cbbdb0" style="animation-delay:4.8s"/>
+      <!-- warm window -->
+      <circle cx="600" cy="592" r="34" fill="url(#winGlow)"/>
+      <rect x="584" y="576" width="32" height="32" rx="4" fill="#ffd97a" class="flicker"/>
+      <line x1="600" y1="576" x2="600" y2="608" stroke="#6e3f36" stroke-width="3"/>
+      <line x1="584" y1="592" x2="616" y2="592" stroke="#6e3f36" stroke-width="3"/>
+      <!-- door -->
+      <rect x="688" y="580" width="46" height="80" rx="6" fill="#4a3226"/>
+      <circle cx="726" cy="622" r="4" fill="#e8b64c"/>
+      <rect x="688" y="580" width="46" height="80" rx="6" fill="none" stroke="#2c1e16" stroke-width="2"/>
+    </g>
+    </g>
+
+    <!-- ============ SEA CHEST (hotspot 2) ============ -->
+    <g transform="translate(0,-135)">
+    <g id="chest">
+      <g id="chestBody">
+        <rect x="800" y="622" width="86" height="44" rx="6" fill="#5a3a22"/>
+        <rect x="800" y="622" width="86" height="44" rx="6" fill="none" stroke="#3a2412" stroke-width="2"/>
+        <rect x="838" y="622" width="10" height="44" fill="#3a2412" opacity=".7"/>
+        <rect x="800" y="640" width="86" height="5" fill="#3a2412" opacity=".55"/>
+      </g>
+      <g id="chestLid">
+        <path d="M800 622 L800 606 Q800 592 814 592 L872 592 Q886 592 886 606 L886 622 Z" fill="#6e4526"/>
+        <path d="M800 622 L800 606 Q800 592 814 592 L872 592 Q886 592 886 606 L886 622 Z" fill="none" stroke="#3a2412" stroke-width="2"/>
+        <rect x="838" y="592" width="10" height="30" fill="#3a2412" opacity=".7"/>
+      </g>
+      <rect id="chestLock" x="838" y="614" width="12" height="14" rx="3" fill="#e8b64c" stroke="#8a6a20" stroke-width="1.5"/>
+    </g>
+    </g>
+
+    <!-- ============ TELESCOPE (hotspot 3) ============ -->
+    <g transform="translate(0,-135)">
+    <g id="telescope">
+      <line x1="1010" y1="600" x2="985" y2="664" stroke="#3a2c1c" stroke-width="5" stroke-linecap="round"/>
+      <line x1="1010" y1="600" x2="1035" y2="664" stroke="#3a2c1c" stroke-width="5" stroke-linecap="round"/>
+      <line x1="1010" y1="600" x2="1010" y2="666" stroke="#3a2c1c" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(-18 1010 590)">
+        <rect x="962" y="578" width="96" height="20" rx="10" fill="#7a5a2e"/>
+        <rect x="962" y="578" width="96" height="20" rx="10" fill="none" stroke="#4a3410" stroke-width="2"/>
+        <circle cx="1062" cy="588" r="11" fill="#2c3350" stroke="#e8b64c" stroke-width="2"/>
+        <rect x="950" y="582" width="14" height="12" rx="3" fill="#4a3410"/>
+      </g>
+    </g>
+    </g>
+
+    <!-- ============ MARA, THE KEEPER (click her for dialogue) ============ -->
+    <g transform="translate(0,-128)">
+    <g id="mara" class="bob" style="cursor:pointer" tabindex="0" role="button" aria-label="Mara, the lighthouse keeper">
+      <ellipse cx="648" cy="668" rx="26" ry="6" fill="#000" opacity=".35"/>
+      <!-- boots -->
+      <path d="M636 640 l0 20 l14 0 l0 -14 z" fill="#3a2c1c"/>
+      <path d="M652 640 l0 20 l14 0 l0 -14 z" fill="#3a2c1c"/>
+      <!-- yellow oilskin coat -->
+      <path d="M628 592 Q624 560 640 552 L656 552 Q672 560 668 592 L672 642 L624 642 Z" fill="#e8b64c"/>
+      <path d="M628 592 Q624 560 640 552 L656 552 Q672 560 668 592 L672 642 L624 642 Z" fill="none" stroke="#a67c1e" stroke-width="2"/>
+      <path d="M640 552 L656 552 L654 570 L642 570 Z" fill="#f6d488"/>
+      <!-- arms -->
+      <path d="M630 566 Q620 590 626 606" fill="none" stroke="#e8b64c" stroke-width="9" stroke-linecap="round"/>
+      <path d="M666 566 Q676 590 670 606" fill="none" stroke="#e8b64c" stroke-width="9" stroke-linecap="round"/>
+      <!-- head -->
+      <circle cx="648" cy="538" r="15" fill="#e8b48c"/>
+      <path d="M633 538 Q634 520 648 520 Q662 520 663 538 Q660 528 648 528 Q636 528 633 538 Z" fill="#4a2c1c"/>
+      <circle cx="648" cy="520" r="5" fill="#4a2c1c"/>
+      <!-- sou'wester hat -->
+      <path d="M630 530 Q648 506 666 530 Q658 522 648 522 Q638 522 630 530 Z" fill="#d9a441"/>
+      <ellipse cx="648" cy="530" rx="20" ry="5" fill="#d9a441"/>
+      <!-- lantern in hand -->
+      <g transform="translate(668,600)">
+        <rect x="-7" y="-14" width="14" height="20" rx="3" fill="#2c2a3a" stroke="#e8b64c" stroke-width="1.5"/>
+        <rect x="-4" y="-10" width="8" height="12" rx="2" fill="#ffd97a" class="flicker"/>
+      </g>
+    </g>
+    </g>
+
+    <!-- hotspot overlays (invisible hit areas + rings + labels) -->
+    <g class="hotspot" id="hs-lantern" data-hotspot="lantern" tabindex="0" role="button" aria-label="The great lantern">
+      <rect x="205" y="95" width="106" height="105" fill="transparent"/>
+      <circle class="ring" cx="258" cy="150" r="62"/>
+      <circle class="spark" cx="306" cy="108" r="5"/>
+      <text class="hotspot-label" x="258" y="86" text-anchor="middle">The great lantern</text>
+    </g>
+    <g transform="translate(0,-135)">
+    <g class="hotspot" id="hs-chest" data-hotspot="chest" tabindex="0" role="button" aria-label="The old sea chest">
+      <rect x="788" y="580" width="112" height="96" fill="transparent"/>
+      <circle class="ring" cx="843" cy="628" r="52"/>
+      <circle class="spark" cx="884" cy="596" r="5"/>
+      <text class="hotspot-label" x="843" y="578" text-anchor="middle">The old sea chest</text>
+    </g>
+    </g>
+    <g transform="translate(0,-135)">
+    <g class="hotspot" id="hs-telescope" data-hotspot="telescope" tabindex="0" role="button" aria-label="The brass telescope">
+      <rect x="940" y="556" width="130" height="116" fill="transparent"/>
+      <circle class="ring" cx="1010" cy="606" r="56"/>
+      <circle class="spark" cx="1058" cy="566" r="5"/>
+      <text class="hotspot-label" x="1010" y="548" text-anchor="middle">The brass telescope</text>
+    </g>
+    </g>
+
+    <!-- painted grain over everything -->
+    <rect x="0" y="0" width="1280" height="720" filter="url(#grain)" opacity=".5" pointer-events="none"/>
+  </svg>
+
+  <!-- ======================= UI OVERLAY ======================= -->
+  <div id="topbar">
+    <h1>The Last Light of Gull Rock
+      <small>A point &amp; click adventure &middot; light the lamp before midnight</small>
+    </h1>
+    <div id="clock">Gull Rock &middot; <b id="clockTime">11:41 PM</b><br><span id="objective">Objective: light the great lantern</span></div>
+  </div>
+
+  <div id="dialogue" aria-live="polite">
+    <div class="who" id="dlgWho">Mara &middot; keeper of Gull Rock</div>
+    <div class="line" id="dlgLine"></div>
+  </div>
+
+  <div id="inventory" role="group" aria-label="Inventory">
+    <span class="inv-title">Satchel</span>
+    <div class="slot" id="slot-oil" data-item="oil" tabindex="0" role="button" aria-label="Oil can">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10 22 h22 l4 14 a4 4 0 0 1 -4 5 H14 a4 4 0 0 1 -4 -5 z" fill="#7a5a2e" stroke="#3a2c10" stroke-width="2"/>
+        <path d="M32 24 l8 -6 l2 4 l-8 6 z" fill="#a8823e" stroke="#3a2c10" stroke-width="2"/>
+        <rect x="14" y="14" width="10" height="8" rx="3" fill="#a8823e" stroke="#3a2c10" stroke-width="2"/>
+        <circle cx="20" cy="30" r="4" fill="#e8b64c"/>
+      </svg>
+      <span>Oil can</span>
+    </div>
+    <div class="slot" id="slot-key" data-item="key" tabindex="0" role="button" aria-label="Brass key">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="16" cy="24" r="9" fill="none" stroke="#e8b64c" stroke-width="5"/>
+        <line x1="24" y1="24" x2="42" y2="24" stroke="#e8b64c" stroke-width="5" stroke-linecap="round"/>
+        <line x1="36" y1="24" x2="36" y2="32" stroke="#e8b64c" stroke-width="4" stroke-linecap="round"/>
+        <line x1="42" y1="24" x2="42" y2="30" stroke="#e8b64c" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Brass key</span>
+    </div>
+    <div id="hint">Click a glowing spot to look closer. Pick up an item, then click where it belongs.</div>
+  </div>
+
+  <div id="win" role="dialog" aria-label="You kept the light">
+    <h2>The light burns again</h2>
+    <p id="winText">The great lantern sweeps the black water, and far out on the swell the Meridian
+    turns her bow away from the rocks. Gull Rock keeps its light &mdash; and its keeper keeps her promise.</p>
+    <div class="stats" id="winStats"></div>
+    <button id="againBtn" type="button">Keep the light &mdash; play again</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var state = {
+    shipSeen:false, chestOpen:false, wick:false, oil:false, lit:false, won:false,
+    selected:null, clicks:0, startedAt:Date.now(), maraLine:0
+  };
+  var dlgLine = document.getElementById('dlgLine');
+  var dlgWho  = document.getElementById('dlgWho');
+  var hint    = document.getElementById('hint');
+  var objective = document.getElementById('objective');
+  var clockTime = document.getElementById('clockTime');
+  var typeTimer = null;
+
+  /* ---------- dialogue (typewriter) ---------- */
+  function say(who, text){
+    dlgWho.textContent = who;
+    if(typeTimer) clearInterval(typeTimer);
+    var i = 0; dlgLine.textContent = '';
+    typeTimer = setInterval(function(){
+      i++;
+      dlgLine.textContent = text.slice(0, i);
+      if(i >= text.length){ clearInterval(typeTimer); typeTimer = null; }
+    }, 14);
+    // instant full text for tests / reduced motion
+    if(window.__instantDialogue){ clearInterval(typeTimer); typeTimer=null; dlgLine.textContent = text; }
+  }
+  function setHint(t){ hint.textContent = t; }
+  function setObjective(t){ objective.textContent = t; }
+
+  /* ---------- inventory ---------- */
+  var slots = Array.prototype.slice.call(document.querySelectorAll('.slot'));
+  function select(item){
+    state.selected = (state.selected === item) ? null : item;
+    slots.forEach(function(s){ s.classList.toggle('selected', s.dataset.item === state.selected); });
+    if(state.selected === 'oil') setHint('Oil can in hand — the great lantern is thirsty.');
+    else if(state.selected === 'key') setHint('Brass key in hand — what on this rock is locked?');
+    else setHint('Click a glowing spot to look closer. Pick up an item, then click where it belongs.');
+  }
+  slots.forEach(function(s){
+    s.addEventListener('click', function(){ state.clicks++; select(s.dataset.item); });
+    s.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); state.clicks++; select(s.dataset.item); }
+    });
+  });
+
+  /* ---------- hotspot actions ---------- */
+  function useTelescope(){
+    state.clicks++;
+    if(!state.shipSeen){
+      state.shipSeen = true;
+      var ship = document.getElementById('ship');
+      ship.style.opacity = '1';
+      say('Mara', '\u201CA ship \u2014 the Meridian, beating toward the rocks in this fog. She passes Gull Rock at midnight, and if the lamp is dark, she\u2019ll never see the reef.\u201D');
+      setHint('The Meridian passes at midnight. The lamp must burn.');
+      setObjective('Objective: light the great lantern before midnight');
+    } else {
+      say('Mara', '\u201CShe\u2019s closer now. The fog is thickening, and midnight is coming whether the lamp burns or not.\u201D');
+    }
+  }
+  function useChest(){
+    state.clicks++;
+    if(!state.chestOpen){
+      if(state.selected === 'key'){
+        state.chestOpen = true; state.wick = true;
+        document.getElementById('chestLock').style.display = 'none';
+        var lid = document.getElementById('chestLid');
+        lid.style.transition = 'transform .8s ease';
+        lid.style.transformBox = 'fill-box';
+        lid.style.transformOrigin = '0% 0%';
+        lid.style.transform = 'rotate(-105deg)';
+        say('Mara', '\u201CThe key turns. Inside: a spare wick, still dry, and my logbook. The wick goes in the lamp \u2014 now it only wants oil.\u201D');
+        setHint('Wick fitted. The lamp needs oil now.');
+        setObjective('Objective: pour oil into the great lantern');
+        select(null);
+      } else {
+        say('Mara', '\u201CLocked tight, and the salt has swollen the wood. The brass key should fit it \u2014 it\u2019s the only lock on this rock.\u201D');
+        setHint('The chest is locked. Try the brass key on it.');
+      }
+    } else {
+      say('Mara', '\u201CNothing left in the chest but old charts and the smell of tar. The wick is where it belongs now \u2014 in the lamp.\u201D');
+    }
+  }
+  function useLantern(){
+    state.clicks++;
+    if(state.lit){
+      say('Mara', '\u201CThere she burns \u2014 steady and gold, all the way to the horizon. Let the Meridian come.\u201D');
+      return;
+    }
+    if(state.selected === 'oil'){
+      if(!state.wick){
+        say('Mara', '\u201CNo use pouring oil into a lamp with a burnt-out wick. The spare is in my sea chest \u2014 locked, of course.\u201D');
+        setHint('The wick is burnt out. Open the sea chest first.');
+        return;
+      }
+      state.oil = true; state.lit = true;
+      document.getElementById('beam').classList.add('on');
+      document.getElementById('beam2').classList.add('on');
+      document.getElementById('lampGlowC').classList.add('on');
+      document.getElementById('lampCore').setAttribute('fill', '#ffe9a8');
+      select(null);
+      say('Mara', '\u201CThe oil catches \u2014 and the light goes out across the water like a thrown rope. Hold on, Meridian. Hold on.\u201D');
+      setHint('The lamp burns!');
+      setObjective('Objective: done \u2014 the light is lit');
+      setTimeout(winGame, 2600);
+    } else if(!state.wick){
+      say('Mara', '\u201CDark and dry. The wick is burnt clean out \u2014 the spare is in my sea chest, and the chest is locked.\u201D');
+      setHint('The lamp needs a new wick first. Check the sea chest.');
+    } else if(!state.oil){
+      say('Mara', '\u201CThe wick is in, but the lamp is dry as a bone. It wants oil \u2014 select the oil can, then click the lamp.\u201D');
+      setHint('Select the oil can, then click the great lantern.');
+    }
+  }
+
+  var maraLines = [
+    '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D',
+    '\u201CMy father kept this rock before me. He said a lighthouse is just a promise with a flame in it.\u201D',
+    '\u201CThe gulls left at dusk. When the gulls leave early, the fog is coming in thick. Best hurry, friend.\u201D'
+  ];
+  function talkToMara(){
+    state.clicks++;
+    say('Mara', maraLines[state.maraLine % maraLines.length]);
+    state.maraLine++;
+  }
+
+  function winGame(){
+    if(state.won) return;
+    state.won = true;
+    var secs = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
+    var mm = Math.floor(secs / 60), ss = ('0' + (secs % 60)).slice(-2);
+    document.getElementById('winStats').textContent =
+      'Lit in ' + mm + ':' + ss + '  ·  ' + state.clicks + ' clicks  ·  Gull Rock, 11:5' + (state.shipSeen ? '9' : '7') + ' PM';
+    document.getElementById('win').classList.add('show');
+    document.getElementById('againBtn').focus();
+  }
+  function resetGame(){
+    state.shipSeen=false; state.chestOpen=false; state.wick=false; state.oil=false;
+    state.lit=false; state.won=false; state.selected=null; state.clicks=0;
+    state.startedAt=Date.now(); state.maraLine=0;
+    document.getElementById('ship').style.opacity='0';
+    document.getElementById('chestLock').style.display='';
+    var lid=document.getElementById('chestLid');
+    lid.style.transition=''; lid.style.transform='';
+    document.getElementById('beam').classList.remove('on');
+    document.getElementById('beam2').classList.remove('on');
+    document.getElementById('lampGlowC').classList.remove('on');
+    document.getElementById('lampCore').setAttribute('fill','#5a5470');
+    document.getElementById('win').classList.remove('show');
+    slots.forEach(function(s){ s.classList.remove('selected'); });
+    setObjective('Objective: light the great lantern');
+    setHint('Click a glowing spot to look closer. Pick up an item, then click where it belongs.');
+    say('Mara', '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D');
+  }
+
+  /* ---------- wiring ---------- */
+  var actions = { lantern: useLantern, chest: useChest, telescope: useTelescope };
+  Array.prototype.slice.call(document.querySelectorAll('.hotspot')).forEach(function(h){
+    h.addEventListener('click', function(){ actions[h.dataset.hotspot](); });
+    h.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); actions[h.dataset.hotspot](); }
+    });
+  });
+  var mara = document.getElementById('mara');
+  mara.addEventListener('click', talkToMara);
+  mara.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); talkToMara(); }
+  });
+  document.getElementById('againBtn').addEventListener('click', resetGame);
+
+  /* keyboard: 1/2 select items, Tab cycles hotspots */
+  var focusables = Array.prototype.slice.call(document.querySelectorAll('.hotspot, .slot, #mara'));
+  document.addEventListener('keydown', function(e){
+    if(e.key === '1') select('oil');
+    else if(e.key === '2') select('key');
+    else if(e.key === 'Tab'){
+      e.preventDefault();
+      var i = focusables.indexOf(document.activeElement);
+      var next = focusables[(i + (e.shiftKey ? focusables.length - 1 : 1)) % focusables.length];
+      next.focus(); next.classList.add('kb-focus');
+      focusables.forEach(function(f){ if(f !== next) f.classList.remove('kb-focus'); });
+    }
+  });
+
+  /* fake clock: 11:41 PM, ticks a minute every ~20 s of play */
+  var mins = 41;
+  setInterval(function(){
+    if(state.won) return;
+    mins++;
+    clockTime.textContent = '11:' + ('0' + (mins % 60)).slice(-2) + ' PM';
+    if(mins >= 59) clockTime.textContent = '11:59 PM';
+  }, 20000);
+
+  /* opening line */
+  say('Mara', '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D');
+
+  /* test hook (read-only state for the play-test harness) */
+  window.__game = {
+    state: state,
+    actions: actions,
+    select: select,
+    talkToMara: talkToMara,
+    reset: resetGame,
+    dialogueText: function(){ return dlgLine.textContent; }
+  };
+})();
+</script>
+</body>
+</html>
