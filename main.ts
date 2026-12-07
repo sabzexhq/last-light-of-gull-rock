@@ -9,7 +9,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -27,6 +27,15 @@ mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
   cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
+
+// The entry's own checks: the playable file must exist, and the fog bell step
+// must be present in it — the game is unwinnable without the bell's hotspot.
+const entryHtml = join(here, 'game', 'index.html');
+if (!existsSync(entryHtml)) throw new Error('game/index.html is missing');
+const entryText = readFileSync(entryHtml, 'utf8');
+if (!entryText.includes('data-hotspot="bell"')) throw new Error('game/index.html has no fog bell hotspot');
+if (!entryText.includes('id="fogbell"')) throw new Error('game/index.html has no fog bell artwork');
+console.log('entry ready: game/index.html (' + entryText.length + ' bytes, bell step present)');
 
 // The scorer's own caps (from the kit's gate): only text_max_bytes shapes the
 // dossier's bytes; the others refuse an entry the scorer would refuse — more
