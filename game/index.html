@@ -70,7 +70,7 @@
   /* ---------- dialogue ---------- */
   #dialogue{
     position:absolute; left:50%; transform:translateX(-50%);
-    bottom:96px; width:min(760px,92%); z-index:6;
+    bottom:150px; width:min(760px,92%); z-index:6;
     background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
     padding:12px 16px 11px; min-height:64px; backdrop-filter:blur(2px); cursor:pointer;
   }
@@ -132,10 +132,48 @@
   @keyframes sweep{from{transform:rotate(-16deg);} to{transform:rotate(14deg);}}
   .lamp-glow{opacity:0; transition:opacity 1s;}
   .lamp-glow.on{opacity:1;}
+  /* chapter 2: the second lantern's own beam and halo (same slow fade as the great lamp) */
+  #beam2{opacity:0; transition:opacity 1.2s;}
+  #beam2.on{opacity:.85;}
+  #halo2{opacity:0; transition:opacity 1s;}
+  #halo2.on{opacity:1;}
   .ship-move{transition:transform 4s ease-in-out;}
   #ship{transition:opacity 2s;}
   .flicker{animation:flicker 4s ease-in-out infinite;}
   @keyframes flicker{0%,100%{opacity:.85;} 45%{opacity:1;} 55%{opacity:.7;} 60%{opacity:.95;}}
+
+  /* ---------- fog bell, logbook, Pip, hint & sound ---------- */
+  .bell-swing{animation:bellSwing 1.1s ease-in-out 3; transform-origin:1178px 536px; transform-box:view-box;}
+  @keyframes bellSwing{0%,100%{transform:rotate(-7deg);} 50%{transform:rotate(7deg);}}
+  .bell-rope{stroke:#c9b896; stroke-width:3; fill:none; stroke-linecap:round;}
+  .log-glow{opacity:0; transition:opacity .6s;}
+  .log-glow.on{opacity:1;}
+  .gull-bob{animation:bob 2.2s ease-in-out infinite; transform-origin:center; transform-box:fill-box;}
+  #hintBtn,#muteBtn{
+    font-family:Georgia,serif; font-size:12.5px; cursor:pointer; color:var(--ink);
+    background:rgba(244,234,216,.08); border:1px solid rgba(244,234,216,.28);
+    border-radius:999px; padding:7px 13px; letter-spacing:.4px; flex:none;
+  }
+  #hintBtn:hover,#muteBtn:hover{border-color:var(--gold); color:var(--gold-soft);}
+  #hintBtn:focus-visible,#muteBtn:focus-visible{outline:2px solid var(--gold-soft); outline-offset:2px;}
+  #hintBtn.hint-flash{animation:hintFlash 1s ease-in-out 2;}
+  @keyframes hintFlash{0%,100%{box-shadow:0 0 0 rgba(232,182,76,0);} 50%{box-shadow:0 0 16px rgba(232,182,76,.8);}}
+
+  /* ---------- how to play overlay ---------- */
+  #help{
+    position:absolute; inset:0; z-index:11; display:none;
+    align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    background:rgba(6,8,20,.86);
+  }
+  #help.show{display:flex;}
+  #help h2{font-size:30px; color:var(--gold-soft); letter-spacing:1px;}
+  #help p{font-size:16px; line-height:1.6; color:var(--ink); max-width:520px; margin:10px 0; font-style:italic;}
+  #help button{
+    font-family:Georgia,serif; font-size:15px; padding:10px 24px; cursor:pointer; margin-top:10px;
+    color:#1a1405; background:linear-gradient(180deg,var(--gold-soft),var(--gold));
+    border:none; border-radius:999px;
+  }
+  #help button:focus-visible{outline:3px solid #fff; outline-offset:3px;}
 </style>
 </head>
 <body>
@@ -248,7 +286,7 @@
     <g id="lighthouse">
       <!-- light beam (hidden until lit) -->
       <polygon id="beam" class="beam" points="258,128 1280,60 1280,210" fill="url(#lampGlow)"/>
-      <polygon id="beam2" class="beam" points="258,128 -40,180 -40,60" fill="url(#lampGlow)" opacity=".6"/>
+      <polygon id="beamWest" class="beam" points="258,128 -40,180 -40,60" fill="url(#lampGlow)" opacity=".6"/>
       <!-- tower -->
       <path d="M196 560 L214 210 L302 210 L320 560 Z" fill="url(#tower)"/>
       <path d="M206 470 L310 470 L306 400 L210 400 Z" fill="url(#towerRed)"/>
@@ -320,6 +358,31 @@
       </g>
     </g>
 
+    <!-- ============ FOG BELL (hotspot 4: ring it after the lamp burns) ============ -->
+    <g id="fogbell">
+      <line x1="1156" y1="548" x2="1156" y2="652" stroke="#2c2016" stroke-width="8" stroke-linecap="round"/>
+      <line x1="1200" y1="548" x2="1200" y2="652" stroke="#2c2016" stroke-width="8" stroke-linecap="round"/>
+      <path d="M1148 548 L1208 548 L1202 528 L1154 528 Z" fill="#4a3226"/>
+      <line x1="1150" y1="536" x2="1206" y2="536" stroke="#2c2016" stroke-width="6" stroke-linecap="round"/>
+      <g id="bellSwinger">
+        <path d="M1162 536 Q1178 516 1194 536 L1190 574 Q1178 582 1166 574 Z" fill="#c9962e" stroke="#8a6a20" stroke-width="2"/>
+        <circle cx="1178" cy="580" r="5" fill="#8a6a20"/>
+        <path class="bell-rope" d="M1178 585 Q1178 610 1172 628"/>
+      </g>
+      <circle id="bellGlint" class="log-glow" cx="1178" cy="550" r="26" fill="url(#lampGlow)"/>
+    </g>
+
+    <!-- ============ PIP THE GULL (perched on the cottage roof) ============ -->
+    <g id="pip" transform="translate(706,488)">
+      <g class="gull-bob">
+        <ellipse cx="0" cy="14" rx="16" ry="7" fill="#f4ead8"/>
+        <circle cx="10" cy="2" r="7" fill="#f4ead8"/>
+        <path d="M16 0 l9 3 l-9 3 z" fill="#e8b64c"/>
+        <circle cx="12" cy="0" r="1.4" fill="#1a1405"/>
+        <path d="M-14 8 Q-2 -2 12 6" fill="none" stroke="#d9cfb8" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+
     <!-- ============ MARA, THE KEEPER (click her for dialogue) ============ -->
     <!-- shifted left so she stands clear of the dialogue box -->
     <g transform="translate(-498,0)">
@@ -351,6 +414,80 @@
     </g>
 
     <!-- hotspot overlays (invisible hit areas + rings + labels) -->
+
+    <!-- chapter 2 art: boathouse -->
+    <g id="boathouse">
+      <rect x="170" y="585" width="150" height="75" fill="#6b4a2b" />
+      <polygon points="160,585 330,585 305,540 185,540" fill="#4a3220" />
+      <rect x="225" y="610" width="40" height="50" fill="#3a2716" />
+      <rect x="285" y="600" width="24" height="20" fill="#f7c873" opacity="0.85" />
+      <rect x="180" y="600" width="22" height="18" fill="#f7c873" opacity="0.7" />
+      <rect x="165" y="660" width="160" height="8" fill="#4a3220" />
+      <rect x="175" y="668" width="8" height="22" fill="#3a2716" />
+      <rect x="307" y="668" width="8" height="22" fill="#3a2716" />
+      <path d="M245 660 Q260 668 280 660" stroke="#caa06a" stroke-width="3" fill="none" />
+    </g>
+
+    <!-- chapter 2 art: rowboat with a small chest -->
+    <g id="boat">
+      <path d="M430 625 Q500 645 575 622 L560 640 Q500 658 445 640 Z" fill="#7a4a26" />
+      <rect x="470" y="612" width="70" height="10" fill="#8a5a30" />
+      <rect x="492" y="598" width="16" height="16" fill="#5a3d24" />
+      <rect x="492" y="598" width="16" height="5" fill="#caa06a" />
+      <line x1="480" y1="600" x2="440" y2="585" stroke="#caa06a" stroke-width="4" />
+      <line x1="530" y1="600" x2="570" y2="585" stroke="#caa06a" stroke-width="4" />
+      <path d="M420 652 Q470 660 520 652" stroke="#8fb7c9" stroke-width="3" fill="none" opacity="0.6" />
+      <path d="M440 668 Q500 676 560 668" stroke="#8fb7c9" stroke-width="3" fill="none" opacity="0.45" />
+    </g>
+
+    <!-- chapter 2 art: far rock and second lighthouse -->
+    <g id="farRock">
+      <polygon points="1010,470 1180,470 1150,380 1080,350 1040,395" fill="#2c3542" />
+      <polygon points="1040,395 1080,350 1105,352 1075,398" fill="#38424f" />
+      <path d="M1030 430 L1060 400 L1050 440 Z" fill="#232b36" />
+      <path d="M1120 420 L1150 395 L1145 440 Z" fill="#232b36" />
+      <path d="M1000 472 Q1095 482 1190 472" stroke="#8fb7c9" stroke-width="3" fill="none" opacity="0.55" />
+      <g id="lantern2">
+        <rect x="1092" y="300" width="26" height="55" fill="#e8e0cc" />
+        <rect x="1092" y="318" width="26" height="8" fill="#b3402e" />
+        <rect x="1092" y="338" width="26" height="8" fill="#b3402e" />
+        <rect x="1088" y="282" width="34" height="20" fill="#2c3542" />
+        <rect x="1094" y="286" width="22" height="12" fill="#f7c873" />
+        <polygon points="1086,282 1124,282 1105,268" fill="#b3402e" />
+        <circle cx="1105" cy="266" r="3" fill="#d9a441" />
+      </g>
+      <g id="beam2" opacity="0">
+        <polygon points="1105,292 1255,248 1255,332" fill="#ffe9a8" opacity="0.35" />
+        <polygon points="1105,292 955,255 955,325" fill="#ffe9a8" opacity="0.25" />
+      </g>
+      <circle id="halo2" cx="1105" cy="292" r="26" fill="#ffe9a8" opacity="0" />
+    </g>
+
+    <!-- chapter 2 hotspots -->
+    <g class="hotspot" id="hs-boathouse" data-action="boathouse" tabindex="0" role="button" aria-label="Boathouse">
+      <rect class="hit" x="155" y="535" width="180" height="135" fill="transparent" />
+      <circle class="ring" cx="245" cy="600" r="52" />
+      <circle class="spark" cx="245" cy="552" r="4" />
+      <text class="hotspot-label" x="245" y="528">Boathouse</text>
+    </g>
+    <g class="hotspot" id="hs-boat" data-action="boat" tabindex="0" role="button" aria-label="Rowboat">
+      <rect class="hit" x="415" y="575" width="170" height="95" fill="transparent" />
+      <circle class="ring" cx="500" cy="622" r="46" />
+      <circle class="spark" cx="500" cy="580" r="4" />
+      <text class="hotspot-label" x="500" y="568">Rowboat</text>
+    </g>
+    <g class="hotspot" id="hs-rock" data-action="climb" tabindex="0" role="button" aria-label="Far rock">
+      <rect class="hit" x="1005" y="375" width="110" height="95" fill="transparent" />
+      <circle class="ring" cx="1060" cy="422" r="42" />
+      <circle class="spark" cx="1060" cy="382" r="4" />
+      <text class="hotspot-label" x="1060" y="368">Far rock</text>
+    </g>
+    <g class="hotspot" id="hs-lantern2" data-action="lantern2" tabindex="0" role="button" aria-label="Second light">
+      <rect class="hit" x="1080" y="258" width="52" height="100" fill="transparent" />
+      <circle class="ring" cx="1105" cy="308" r="38" />
+      <circle class="spark" cx="1105" cy="272" r="4" />
+      <text class="hotspot-label" x="1105" y="250">Second light</text>
+    </g>
     <g class="hotspot" id="hs-lantern" data-hotspot="lantern" tabindex="0" role="button" aria-label="The great lantern">
       <rect x="205" y="95" width="106" height="105" fill="transparent"/>
       <circle class="ring" cx="258" cy="150" r="62"/>
@@ -369,6 +506,24 @@
       <circle class="spark" cx="1058" cy="566" r="5"/>
       <text class="hotspot-label" x="1010" y="548" text-anchor="middle">The brass telescope</text>
     </g>
+    <g class="hotspot" id="hs-bell" data-hotspot="bell" tabindex="0" role="button" aria-label="The fog bell">
+      <rect x="1136" y="516" width="92" height="148" fill="transparent"/>
+      <circle class="ring" cx="1178" cy="585" r="48"/>
+      <circle class="spark" cx="1218" cy="540" r="5"/>
+      <text class="hotspot-label" x="1178" y="508" text-anchor="middle">The fog bell</text>
+    </g>
+    <g class="hotspot" id="hs-logbook" data-hotspot="logbook" tabindex="0" role="button" aria-label="Mara's logbook in the window">
+      <rect x="572" y="564" width="58" height="56" fill="transparent"/>
+      <circle class="ring" cx="601" cy="592" r="34"/>
+      <circle class="spark" cx="624" cy="572" r="4"/>
+      <text class="hotspot-label" x="601" y="556" text-anchor="middle">Mara's logbook</text>
+    </g>
+    <g class="hotspot" id="hs-gull" data-hotspot="gull" tabindex="0" role="button" aria-label="Pip the gull">
+      <rect x="682" y="458" width="58" height="48" fill="transparent"/>
+      <circle class="ring" cx="711" cy="482" r="30"/>
+      <circle class="spark" cx="736" cy="462" r="4"/>
+      <text class="hotspot-label" x="711" y="452" text-anchor="middle">Pip the gull</text>
+    </g>
 
     <!-- painted grain over everything -->
     <rect x="0" y="0" width="1280" height="720" filter="url(#grain)" opacity=".5" pointer-events="none"/>
@@ -379,7 +534,7 @@
     <h1>The Last Light of Gull Rock
       <small>A point &amp; click adventure &middot; light the lamp before midnight</small>
     </h1>
-    <div id="clock">Gull Rock &middot; <b id="clockTime">11:41 PM</b><br><span id="objective">Objective: light the great lantern</span><br><span id="steps">Step 1 of 3 &middot; find the way</span></div>
+    <div id="clock">Gull Rock &middot; <b id="clockTime">11:41 PM</b><br><span id="objective">Objective: light the great lantern</span><br><span id="steps">Step 1 of 6 &middot; find the way</span></div>
   </div>
 
   <div id="dialogue" aria-live="polite" title="Click to finish this line at once">
@@ -408,15 +563,35 @@
       </svg>
       <span>Brass key</span>
     </div>
+    <div class="slot" id="slot-flint" data-item="flint" tabindex="0" role="button" aria-label="Flint stone" style="display:none">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M12 34 L24 10 L36 34 L28 40 L20 40 Z" fill="#8a8f96" stroke="#3a3f46" stroke-width="2"/>
+        <path d="M24 10 L28 40" stroke="#c9ccd2" stroke-width="2"/>
+        <path d="M18 26 l12 -6" stroke="#e8b64c" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span>Flint</span>
+    </div>
     <div id="hint">Click a glowing spot to look closer. Pick up an item, then click where it belongs.</div>
+    <button id="hintBtn" type="button" title="Ask Mara for a hint">Hint</button>
+    <button id="muteBtn" type="button" title="Sound on or off" aria-pressed="false">Sound: on</button>
+    <button id="helpBtn" type="button" title="How to play">How to play</button>
   </div>
 
   <div id="win" role="dialog" aria-label="You kept the light">
     <h2>The light burns again</h2>
-    <p id="winText">The great lantern sweeps the black water, and far out on the swell the Meridian
-    turns her bow away from the rocks. Gull Rock keeps its light &mdash; and its keeper keeps her promise.</p>
+    <p id="winText">The great lantern sweeps the black water and the fog bell rolls out over the swell,
+    and far out in the fog the Meridian turns her bow away from the rocks. Gull Rock keeps its light
+    and its voice &mdash; and its keeper keeps her promise.</p>
     <div class="stats" id="winStats"></div>
     <button id="againBtn" type="button">Keep the light &mdash; play again</button>
+  </div>
+
+  <div id="help" role="dialog" aria-label="How to play">
+    <h2>How to play</h2>
+    <p>Click the glowing spots to look closer. Pick up an item from your satchel, then click where it belongs.</p>
+    <p>Six steps stand between Mara and midnight: spy the ship, open the chest, light the lamp, ring the bell, row to the far rock, light the second lantern.</p>
+    <p>Keys: 1, 2 and 3 pick up items, H asks Mara for a hint, M turns the sound on or off, N visits Pip's nest, R rows on through the fog.</p>
+    <button id="closeHelpBtn" type="button">Back to the rock</button>
   </div>
 </div>
 
@@ -427,6 +602,7 @@
   /* ---------- state ---------- */
   var state = {
     shipSeen:false, chestOpen:false, wick:false, oil:false, lit:false, won:false,
+    bellOiled:false, bellRung:false, logRead:false, muted:false,
     selected:null, clicks:0, startedAt:Date.now(), maraLine:0, typing:false
   };
   var currentText = '';
@@ -469,9 +645,9 @@
   function setHint(t){ hint.textContent = t; }
   function setObjective(t){ objective.textContent = t; }
 
-  /* Step counter: 1 = find the way, 2 = open the chest, 3 = light the lamp. */
+  /* Step counter: 1 = find the way, 2 = open the chest, 3 = light the lamp, 4 = ring the bell, 5 = reach the far rock, 6 = light the second lantern. */
   function setStep(n, label){
-    stepsEl.textContent = 'Step ' + n + ' of 3 \u00b7 ' + label;
+    stepsEl.textContent = 'Step ' + n + ' of 6 \u00b7 ' + label;
   }
 
   /* ---------- idle nudge: if the player stalls, the hotspots breathe once ---------- */
@@ -479,7 +655,8 @@
   function armIdleNudge(){
     if(idleTimer) clearTimeout(idleTimer);
     idleTimer = setTimeout(function(){
-      if(state.won || state.lit) return;
+      if(state.finalWon) return;
+      if((state.won || state.bellRung) && !state.chapterTwo) return;
       hotspots.forEach(function(h){ h.classList.add('nudge'); });
       setTimeout(function(){
         hotspots.forEach(function(h){ h.classList.remove('nudge'); });
@@ -496,6 +673,7 @@
     slots.forEach(function(s){ s.classList.toggle('selected', s.dataset.item === state.selected); });
     if(state.selected === 'oil') setHint('Oil can in hand \u2014 the great lantern is thirsty.');
     else if(state.selected === 'key') setHint('Brass key in hand \u2014 what on this rock is locked?');
+    else if(state.selected === 'flint') setHint('Flint in hand — strike it on the second lantern once the wick is oiled.');
     else setHint('Click a glowing spot to look closer. Pick up an item, then click where it belongs.');
   }
   slots.forEach(function(s){
@@ -511,6 +689,7 @@
     if(!state.shipSeen){
       state.shipSeen = true;
       document.getElementById('ship').style.opacity = '1';
+      chimeShip();
       say('Mara', '\u201CA ship \u2014 the Meridian, beating toward the rocks in this fog. She passes Gull Rock at midnight, and if the lamp is dark, she\u2019ll never see the reef.\u201D');
       setHint('The Meridian passes at midnight. The lamp must burn.');
       setObjective('Objective: light the great lantern before midnight');
@@ -525,6 +704,7 @@
       if(state.selected === 'key'){
         state.chestOpen = true; state.wick = true;
         document.getElementById('chestLock').style.display = 'none';
+        chimeChest();
         var lid = document.getElementById('chestLid');
         lid.style.transition = 'transform .8s ease';
         lid.style.transformOrigin = '800px 622px';
@@ -556,15 +736,18 @@
       }
       state.oil = true; state.lit = true;
       document.getElementById('beam').classList.add('on');
-      document.getElementById('beam2').classList.add('on');
       document.getElementById('lampGlowC').classList.add('on');
       document.getElementById('lampCore').setAttribute('fill', '#ffe9a8');
       select(null);
       say('Mara', '\u201CThe oil catches \u2014 and the light goes out across the water like a thrown rope. Hold on, Meridian. Hold on.\u201D');
-      setHint('The lamp burns!');
-      setObjective('Objective: done \u2014 the light is lit');
-      setStep(3, 'the light is lit');
-      setTimeout(winGame, 2600);
+      chimeClick();
+      setHint('The lamp burns! Now the fog bell \u2014 she must hear us too.');
+      setObjective('Objective: ring the fog bell for the Meridian');
+      setStep(3, 'the light is lit \u2014 now the bell');
+      setTimeout(function(){
+        say('Mara', '\u201CThe lamp is lit, but the fog swallows light. Sound carries where light cannot \u2014 the fog bell, by the rocks.\u201D');
+        document.getElementById('hs-bell').classList.add('nudge');
+      }, 2600);
     } else if(!state.wick){
       say('Mara', '\u201CDark and dry. The wick is burnt clean out \u2014 the spare is in my sea chest, and the chest is locked.\u201D');
       setHint('The lamp needs a new wick first. Check the sea chest.');
@@ -577,7 +760,12 @@
   var maraLines = [
     '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D',
     '\u201CMy father kept this rock before me. He said a lighthouse is just a promise with a flame in it.\u201D',
-    '\u201CThe gulls left at dusk. When the gulls leave early, the fog is coming in thick. Best hurry, friend.\u201D'
+    '\u201CThe gulls left at dusk. When the gulls leave early, the fog is coming in thick. Best hurry, friend.\u201D',
+    '\u201CPip has been on that roof since dawn. Gulls know fog the way sailors know tide \u2014 when Pip stays, the fog is staying too.\u201D',
+    '\u201CIf the lamp is the rock\u2019s eyes, the bell is its voice. A ship in fog hears us long before she sees us.\u201D',
+    '\u201CMy logbook is in the cottage window, if you want the story straight. Fog, the Meridian, and one stubborn bell.\u201D',
+    '\u201CThe fog bell has rung for every ship since my grandfather\u2019s day. Tonight it rings for the Meridian, and she\u2019d better listen.\u201D',
+    '\u201CPip once stole a whole kipper off my plate. I forgave him \u2014 a keeper needs someone to talk to, even if he only talks back in squawks.\u201D'
   ];
   function talkToMara(){
     state.clicks++; pokeIdle();
@@ -588,24 +776,37 @@
   function winGame(){
     if(state.won) return;
     state.won = true;
+    chimeWin();
+    document.title = 'The light burns again \u2014 Gull Rock';
     var secs = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
-    var mm = Math.floor(secs / 60), ss = ('0' + (secs % 60)).slice(-2);
     var shown = state.shipSeen ? '11:59' : '11:57';
+    var best = loadBest();
+    var bestNote = '';
+    if(best === null || secs < best){
+      saveBest(secs);
+      bestNote = (best === null) ? '  \u00b7  first lighting!' : '  \u00b7  new best time!';
+    } else {
+      bestNote = '  \u00b7  best ' + fmtSecs(best);
+    }
     document.getElementById('winStats').textContent =
-      'Lit in ' + mm + ':' + ss + '  \u00b7  ' + state.clicks + ' clicks  \u00b7  Gull Rock, ' + shown + ' PM';
+      'Lit and rung in ' + fmtSecs(secs) + '  \u00b7  ' + state.clicks + ' clicks  \u00b7  Gull Rock, ' + shown + ' PM' + bestNote;
     document.getElementById('win').classList.add('show');
     document.getElementById('againBtn').focus();
   }
   function resetGame(){
     state.shipSeen=false; state.chestOpen=false; state.wick=false; state.oil=false;
-    state.lit=false; state.won=false; state.selected=null; state.clicks=0;
-    state.startedAt=Date.now(); state.maraLine=0;
+    state.lit=false; state.won=false; state.bellOiled=false; state.bellRung=false;
+    state.logRead=false; state.selected=null; state.clicks=0;
+    state.startedAt=Date.now(); state.maraLine=0; pipQui=0; logQui=0;
+    document.title = 'The Last Light of Gull Rock \u2014 a point & click adventure';
     document.getElementById('ship').style.opacity='0';
     document.getElementById('chestLock').style.display='';
     var lid=document.getElementById('chestLid');
     lid.style.transition=''; lid.style.transform='';
     document.getElementById('beam').classList.remove('on');
-    document.getElementById('beam2').classList.remove('on');
+    document.getElementById('bellGlint').classList.remove('on');
+    document.getElementById('bellSwinger').classList.remove('bell-swing');
+    document.getElementById('hs-bell').classList.remove('nudge');
     document.getElementById('lampGlowC').classList.remove('on');
     document.getElementById('lampCore').setAttribute('fill','#5a5470');
     document.getElementById('win').classList.remove('show');
@@ -617,12 +818,199 @@
     armIdleNudge();
   }
 
+  /* ---------- sound: tiny WebAudio chimes, no audio files ---------- */
+  var audioCtx = null;
+  function ensureAudio(){
+    if(state.muted) return null;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }catch(e){ return null; }
+  }
+  function tone(freq, when, dur, vol, type){
+    var ctx = ensureAudio();
+    if(!ctx) return;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + when);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime + when);
+    gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + when + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + when + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + when);
+    osc.stop(ctx.currentTime + when + dur + 0.05);
+  }
+  function chimeClick(){ tone(660, 0, 0.12, 0.08, 'triangle'); }
+  function chimeBell(){
+    tone(196, 0, 1.4, 0.22, 'sine');
+    tone(294, 0.02, 1.1, 0.12, 'sine');
+    tone(392, 0.35, 1.2, 0.18, 'sine');
+    tone(294, 0.37, 0.9, 0.10, 'sine');
+    tone(196, 0.7, 1.0, 0.14, 'sine');
+  }
+  function chimeWin(){
+    tone(523, 0, 0.5, 0.14, 'triangle');
+    tone(659, 0.18, 0.5, 0.14, 'triangle');
+    tone(784, 0.36, 0.8, 0.16, 'triangle');
+  }
+  function chimeShip(){
+    tone(220, 0, 0.9, 0.10, 'sawtooth');
+    tone(277, 0.12, 0.9, 0.08, 'sawtooth');
+  }
+  function chimeChest(){
+    tone(90, 0, 0.5, 0.14, 'sawtooth');
+    tone(140, 0.15, 0.4, 0.10, 'sawtooth');
+  }
+  function chimePip(){
+    tone(880, 0, 0.09, 0.07, 'square');
+    tone(1174, 0.1, 0.09, 0.07, 'square');
+  }
+
+  /* ---------- hints: Mara nudges the player toward the next step ---------- */
+  var hintBtn = document.getElementById('hintBtn');
+  var muteBtn = document.getElementById('muteBtn');
+  function nextHint(){
+    if(state.won) return 'The light burns and the bell rings \u2014 Gull Rock is safe tonight.';
+    if(!state.shipSeen) return 'Something moves out on the water. The brass telescope might show what.';
+    if(!state.chestOpen) return 'The sea chest is locked, and the brass key is right there in your satchel.';
+    if(!state.wick) return 'The wick is fitted. Now the lamp is thirsty \u2014 the oil can is waiting.';
+    if(!state.lit) return 'Select the oil can, then click the great lantern.';
+    if(!state.bellOiled) return 'The lamp burns, but the fog is thick. The fog bell\u2019s pulley is rusted \u2014 oil frees stiff things.';
+    if(!state.bellRung) return 'The pulley turns now. Click the fog bell and ring it for the Meridian.';
+    return 'Ring the fog bell.';
+  }
+  hintBtn.addEventListener('click', function(){
+    state.clicks++; pokeIdle();
+    say('Mara', '\u201C' + nextHint() + '\u201D');
+    hintBtn.classList.remove('hint-flash');
+    void hintBtn.offsetWidth;
+    hintBtn.classList.add('hint-flash');
+    chimeClick();
+  });
+  muteBtn.addEventListener('click', function(){
+    state.muted = !state.muted;
+    muteBtn.textContent = state.muted ? 'Sound: off' : 'Sound: on';
+    muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+    if(!state.muted) chimeClick();
+  });
+
+  /* ---------- the fog bell: oil the pulley, then ring for the Meridian ---------- */
+  function useBell(){
+    state.clicks++; pokeIdle();
+    if(!state.lit){
+      say('Mara', '\u201CThe bell hangs silent. Light the lamp first \u2014 the Meridian needs the light before she needs the sound.\u201D');
+      setHint('Light the great lantern first.');
+      return;
+    }
+    if(state.bellRung){
+      say('Mara', '\u201CThere it goes again \u2014 low and steady across the fog. She\u2019ll hear that in time.\u201D');
+      ringBellVisual();
+      chimeBell();
+      return;
+    }
+    if(!state.bellOiled){
+      if(state.selected === 'oil'){
+        state.bellOiled = true;
+        select(null);
+        document.getElementById('bellGlint').classList.add('on');
+        say('Mara', '\u201CA drop of oil on the pulley, and it turns like it remembers how. Now pull the rope.\u201D');
+        setHint('The pulley is oiled. Ring the fog bell.');
+        setObjective('Objective: ring the fog bell for the Meridian');
+        hintBtn.classList.add('hint-flash');
+        chimeClick();
+      } else {
+        say('Mara', '\u201CThe rope is stiff as a frozen halyard \u2014 the pulley has rusted in the salt air. Oil frees stiff things.\u201D');
+        setHint('The bell rope is stuck. Try the oil can on the pulley.');
+      }
+      return;
+    }
+    state.bellRung = true;
+    ringBellVisual();
+    chimeBell();
+    say('Mara', '\u201CThere \u2014 the bell! Low and true, rolling out over the water. Come on, Meridian. Come on home.\u201D');
+    setHint('The bell rings!');
+    setObjective('Objective: done \u2014 the light is lit and the bell rings');
+    setStep(4, 'the bell rings');
+    setTimeout(winGame, 2200);
+  }
+  function ringBellVisual(){
+    var swinger = document.getElementById('bellSwinger');
+    swinger.classList.remove('bell-swing');
+    void swinger.getBoundingClientRect();
+    swinger.classList.add('bell-swing');
+  }
+
+  /* ---------- Mara's logbook: the story so far, in her own hand ---------- */
+  var logEntries = [
+    '\u201CFog came in at dusk, thick as wool. The Meridian is due past the rock at midnight. If the lamp stays dark, she\u2019ll find the reef instead of the harbour.\u201D',
+    '\u201CFather always said: a lamp is only half the warning. In fog, a ship hears before she sees \u2014 keep the bell oiled, keep it ready.\u201D',
+    '\u201CThirty years on this rock, and the gulls still leave before the fog. Pip stayed this time. Brave bird.\u201D',
+    '\u201CNote to self: oil the bell pulley before the fog season. The rope stuck again tonight, and I had to beg it.\u201D',
+    '\u201CThe Meridian carries twenty souls and a hold of tea. Her captain once towed my father home in a gale. I owe her a light and a bell.\u201D',
+    '\u201CIf the lamp gutters, check the wick before you blame the oil. A lamp tells you what it wants, if you listen.\u201D',
+    '\u201CThe fog horn at the point broke years ago. The bell is all we have left that the sea can hear.\u201D'
+  ];
+  var logQui = 0;
+  function readLogbook(){
+    state.clicks++; pokeIdle();
+    state.logRead = true;
+    say('Mara', logEntries[logQui % logEntries.length]);
+    logQui++;
+    setHint('Mara\u2019s logbook \u2014 click the window again for another page.');
+  }
+
+  /* ---------- Pip the gull: perched, unbothered, full of opinions ---------- */
+  var pipQuips = [
+    '\u201CPip ruffles his feathers and eyes the sea, like a sailor judging the weather.\u201D',
+    '\u201CPip says nothing, which for a gull is practically a speech.\u201D',
+    '\u201CPip pecks at a loose nail on the roof, then looks at you as if you should fix it.\u201D',
+    '\u201CPip tilts his head at the fog bell, as if to say: it\u2019s your turn to ring it.\u201D',
+    '\u201CPip lets out a short cry that sounds almost like a laugh. Gulls laugh at everyone, Mara says.\u201D'
+  ];
+  var pipQui = 0;
+  function talkToPip(){
+    state.clicks++; pokeIdle();
+    say('Mara', pipQuips[pipQui % pipQuips.length]);
+    pipQui++;
+    chimePip();
+  }
+
+  /* ---------- best time: the fastest lighting, kept on this browser ---------- */
+  var bestKey = 'gull-rock-best-secs';
+  function loadBest(){
+    try{
+      var raw = window.localStorage.getItem(bestKey);
+      var n = raw === null ? null : parseInt(raw, 10);
+      return (n !== null && !isNaN(n) && n > 0) ? n : null;
+    }catch(e){ return null; }
+  }
+  function saveBest(secs){
+    try{ window.localStorage.setItem(bestKey, String(secs)); }catch(e){}
+  }
+  function fmtSecs(secs){
+    var mm = Math.floor(secs / 60), ss = ('0' + (secs % 60)).slice(-2);
+    return mm + ':' + ss;
+  }
+
+  /* ---------- how to play: a small overlay, opened and closed ---------- */
+  var helpOverlay = document.getElementById('help');
+  var helpBtn = document.getElementById('helpBtn');
+  var closeHelpBtn = document.getElementById('closeHelpBtn');
+  function openHelp(){ helpOverlay.classList.add('show'); closeHelpBtn.focus(); chimeClick(); }
+  function closeHelp(){ helpOverlay.classList.remove('show'); helpBtn.focus(); chimeClick(); }
+  helpBtn.addEventListener('click', openHelp);
+  closeHelpBtn.addEventListener('click', closeHelp);
+  helpOverlay.addEventListener('click', function(e){ if(e.target === helpOverlay) closeHelp(); });
+
   /* ---------- wiring ---------- */
-  var actions = { lantern: useLantern, chest: useChest, telescope: useTelescope };
+  var actions = { lantern: useLantern, chest: useChest, telescope: useTelescope, bell: useBell, logbook: readLogbook, gull: talkToPip, boathouse: useBoathouse, boat: useBoat, climb: actClimb, lantern2: actSecondLantern };
   hotspots.forEach(function(h){
-    h.addEventListener('click', function(){ actions[h.dataset.hotspot](); });
+    h.addEventListener('click', function(){ actions[h.dataset.hotspot || h.dataset.action](); });
     h.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); actions[h.dataset.hotspot](); }
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); actions[h.dataset.hotspot || h.dataset.action](); }
     });
   });
   var mara = document.getElementById('mara');
@@ -637,6 +1025,9 @@
   document.addEventListener('keydown', function(e){
     if(e.key === '1') select('oil');
     else if(e.key === '2') select('key');
+    else if(e.key === '3'){ if(ch2.flintFound) select('flint'); }
+    else if(e.key === 'h' || e.key === 'H'){ hintBtn.click(); }
+    else if(e.key === 'm' || e.key === 'M'){ muteBtn.click(); }
     else if(e.key === 'Tab'){
       e.preventDefault();
       var i = focusables.indexOf(document.activeElement);
@@ -660,12 +1051,535 @@
   say('Mara', '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D');
   armIdleNudge();
 
+  /* ---- chapter 2 state (kept apart from the chapter 1 state object) ---- */
+  var ch2 = {
+    started: false,
+    oilRefilled: false,
+    flintFound: false,
+    wickFound: false,
+    rowed: false,
+    climbed: false,
+    secondWick: false,
+    secondOiled: false,
+    secondLit: false,
+    finalWon: false,
+    rowing: false
+  };
+
+  /* ---- chapter 2 dialogue: Mara on the boathouse and the rowing ---- */
+  var ch2MaraBoathouse = [
+    'The boathouse smells of tar and old rope, and somewhere under it all, of rain that never quite dried.',
+    'My father kept the oil here, in a tin that rattles when you shake it. Still half full. Good.',
+    'There, tucked behind the lamp wicks: a flint stone, dry as bone. I will not be caught without a spark tonight.',
+    'I fill the oil can slowly. A spill now would be a lantern lost later, and the second ship has no time for my clumsiness.',
+    'The boathouse door groans on its hinge. Everything out here groans. It is the sound of things still holding on.',
+    'Oil, flint, and a steady hand. That is the whole of my plan, and it will have to be enough.'
+  ];
+  var ch2MaraRowing = [
+    'The rowboat sits low in the water, patient as a dog waiting at a door. I step in and it barely complains.',
+    'Row, breathe, row. The fog closes behind the oars like water closing over a stone.',
+    'Somewhere in the rowboat chest, wrapped in oilcloth: a spare wick. The sea provides, when it feels generous.',
+    'The far rock grows out of the mist, slow and grey, and the little lantern on top of it waits like an unlit candle.',
+    'My arms ache already. The dark makes every stroke longer than the last one.',
+    'Almost there. I can hear the waves breaking on the far rock, counting the seconds for me.'
+  ];
+  var ch2PipBoat = [
+    'Pip hops into the boat uninvited and claims the bow as his own personal lookout post.',
+    'Pip watches the oars with deep suspicion, as if the water were personally responsible for moving.',
+    'Pip puffs his chest out at the fog and announces, in gull, that he is not afraid of anything wet.',
+    'Pip tries to help by shouting directions. None of them agree with each other.',
+    'Pip settles on the spare wick like it is a nest he has owned for years.'
+  ];
+  var ch2MaraIdx = 0;
+  var ch2PipIdx = 0;
+
+  function ch2SayMaraBoathouse() {
+    say('Mara', ch2MaraBoathouse[ch2MaraIdx % ch2MaraBoathouse.length]);
+    ch2MaraIdx++;
+  }
+
+  function ch2SayMaraRowing() {
+    say('Mara', ch2MaraRowing[ch2MaraIdx % ch2MaraRowing.length]);
+    ch2MaraIdx++;
+  }
+
+  function ch2SayPipBoat() {
+    say('Pip', ch2PipBoat[ch2PipIdx % ch2PipBoat.length]);
+    ch2PipIdx++;
+  }
+
+  /* ---- boathouse action: refill the oil and find the flint ---- */
+  function useBoathouse() {
+    if (!ch2.started) {
+      say('Mara', 'The boathouse can wait. The great lantern comes first, and the Meridian is already close.');
+      setHint('Finish the first lantern and ring the fog bell before thinking of the boathouse.');
+      return;
+    }
+    if (ch2.oilRefilled && ch2.flintFound) {
+      ch2SayMaraBoathouse();
+      setHint('Oil is full and the flint is in hand. Take the rowboat toward the far rock.');
+      return;
+    }
+    ch2.oilRefilled = true;
+    ch2.flintFound = true;
+    var flintSlot = document.getElementById('slot-flint');
+    if (flintSlot) { flintSlot.style.display = ''; }
+    try { select(null); } catch (e) {}
+    say('Mara', 'Oil refilled, and a dry flint found behind the wicks. The second lantern will not go hungry tonight.');
+    setHint('Oil refilled and flint found. Now take the rowboat across to the far rock.');
+    setObjective('Row to the far rock and reach the second lantern.');
+    setStep(5, 'Crossing to the far rock');
+  }
+
+  /* ---- rowboat action: row across, find the spare wick on the way ---- */
+  function useBoat() {
+    if (!ch2.started) {
+      say('Mara', 'Not yet. The boat stays tied until the first light is burning and the bell has rung.');
+      setHint('Finish chapter one first, then the rowboat will be ready.');
+      return;
+    }
+    if (ch2.rowing) {
+      say('Mara', 'Steady now. The oars are already in the water and the rock is getting closer.');
+      return;
+    }
+    if (ch2.rowed) {
+      ch2SayMaraRowing();
+      setHint('You are already across. Climb the far rock to reach the second lantern.');
+      return;
+    }
+    if (!ch2.oilRefilled) {
+      say('Mara', 'I should fill the oil can at the boathouse first. Rowing over with an empty can would be a wasted trip.');
+      setHint('Visit the boathouse first: refill the oil and take the flint.');
+      return;
+    }
+    ch2.rowing = true;
+    say('Mara', 'Push off, and row. The fog is thick, but the far rock is waiting, and so is its little lantern.');
+    setHint('Rowing across the water. Hold on, the far rock is ahead.');
+    ch2SayPipBoat();
+    setTimeout(function () {
+      ch2.rowing = false;
+      ch2.rowed = true;
+      ch2.wickFound = true;
+      state.rowed = true;
+      state.secondWick = true;
+      var boatEl = document.getElementById('boat');
+      if (boatEl) { boatEl.style.transition = 'transform 3s ease'; boatEl.style.transform = 'translate(520px, -150px)'; }
+      say('Mara', 'We are here. And look, a spare wick in the boat chest, wrapped in oilcloth. The sea provides after all.');
+      setHint('You reached the far rock and found a spare wick. Climb up to the second lantern.');
+      setObjective('Climb the far rock to the second lantern.');
+    }, 3000);
+  }
+
+  /* chapter 2 — climb the far rock and light the second lantern */
+
+  state.climbed = false;
+  state.secondWickPlaced = false;
+  state.secondOilPoured = false;
+  state.secondLanternLit = false;
+  state.finalWon = false;
+
+  var climbPipIndex = 0;
+  var climbPipLines = [
+    'I flew, you climbed \u2014 everyone reaches the top their own way!',
+    'From up here, the fog looks like one big gull \u2014 only a little less feathery!',
+    'If you fall, just know I saw you climb up in fine style \u2014 I promise to tell everyone!'
+  ];
+
+  function soundFlintSpark() {
+    tone(2400, 0, 0.06, 0.12, 'square');
+    tone(1800, 0.07, 0.06, 0.10, 'square');
+    tone(3200, 0.14, 0.12, 0.10, 'sine');
+  }
+
+  function actClimb() {
+    pokeIdle();
+    state.clicks++;
+    if (!state.rowed) {
+      say('Mara', 'The far rock is too far to swim to \u2014 I will have to row over in the boat.');
+      setHint('Row the boat out to the far rock first.');
+      return;
+    }
+    if (state.climbed) {
+      say('Mara', 'From the top of the rock, the fog is like a grey sea beneath my feet \u2014 the second lantern is right there, dark, waiting for me.');
+      return;
+    }
+    state.climbed = true;
+    say('Mara', 'My hands slipped on the cold stone, but with every step up, the great lantern\u2019s light behind me grew stronger \u2014 as if my father were watching from below, telling me not to be afraid: the rock is only stone, and I carry the light.');
+    setObjective('Light the second lantern so the second ship can find its way too.');
+    setStep(5, 'reaching the far rock');
+    setHint('Set the second wick in the second lantern.');
+    setTimeout(function() {
+      say('Pip', climbPipLines[climbPipIndex % climbPipLines.length]);
+      climbPipIndex++;
+    }, 3200);
+  }
+
+  function actSecondLantern() {
+    pokeIdle();
+    state.clicks++;
+    if (!state.climbed) {
+      say('Mara', 'The second lantern is up on the rock \u2014 I have to climb up first.');
+      setHint('Climb the far rock first.');
+      return;
+    }
+    if (!state.secondWickPlaced) {
+      if (state.secondWick) {
+        state.secondWickPlaced = true;
+        state.secondWick = false;
+        select(null);
+        say('Mara', 'The second wick sits in place \u2014 the smell of fresh oil and salt, mixed together. The keeper before me must have stood right here, looking out at this same fog.');
+        setHint('Now pour the oil can into the second lantern.');
+        return;
+      }
+      say('Mara', 'The second lantern has no wick \u2014 without a wick, even the finest oil is only a stain.');
+      setHint('Set the second wick in the second lantern.');
+      return;
+    }
+    if (!state.secondOilPoured) {
+      if (state.selected === 'oil') {
+        state.secondOilPoured = true;
+        select(null);
+        say('Mara', 'The oil sank slowly into the wick \u2014 now only a spark is needed for this little rock to shine like a sun.');
+        setHint('Strike the flint to light the second lantern.');
+        return;
+      }
+      say('Mara', 'A dry wick will not light \u2014 I must pour the oil first, or the flint will only spark and die.');
+      setHint('Pour the oil can into the second lantern.');
+      return;
+    }
+    if (!state.secondLanternLit) {
+      if (state.selected === 'flint') {
+        state.secondLanternLit = true;
+        state.finalWon = true;
+        select(null);
+        soundFlintSpark();
+        var beam2 = document.getElementById('beam2');
+        var halo2 = document.getElementById('halo2');
+        if (beam2) { beam2.classList.add('on'); }
+        if (halo2) { halo2.classList.add('on'); }
+        say('Mara', 'It caught! The second light rose out of the fog like a newborn star \u2014 two lights, two ships, one safe night. I kept my promise to the second ship too.');
+        setObjective('Both lanterns are lit \u2014 both ships are safe.');
+        setStep(6, 'lighting the second lantern');
+        setHint('Both lights are burning \u2014 the night is safe.');
+        setTimeout(function() { winGame(); }, 2400);
+        return;
+      }
+      say('Mara', 'The wick is soaked in oil and ready, but without flint, fire is only a wish.');
+      setHint('Strike the flint to light the second lantern.');
+      return;
+    }
+    say('Mara', 'The second beam turns slowly, cutting through the fog \u2014 now the far rock is no longer a frightening shadow, it is a lamp.');
+  }
+
+
+  /* chapter 2: new journal entries, Pip jokes and sounds */
+
+  var journalEntriesCh2 = [
+    'The second lantern went up the same winter as ours, built by hands that knew the far rock better than any chart.',
+    'Old Tomas kept the far light for thirty years and never once let it go dark, not even the night the storm took his boat.',
+    'Tomas left a note in the boathouse: keep the flint dry, keep the oil close, and never trust a calm fog.',
+    'Father rowed me out to the far rock when I was small, and told me the sea only lends you its roads, it never gives them.',
+    'The rocks past the point are sharper than they look from the cottage window; the charts mark them, but the fog hides them.',
+    'The second ship is out there somewhere, waiting on a light it cannot see yet. I promised the dark I would answer it.',
+    'Fresh oil smells like rain on a hot stove, and it means the lamp will not sputter when the wind turns.',
+    'The flint must stay wrapped in oilcloth. One damp spark is no spark at all, and the far rock has no second chances.',
+    'Father used to say rowing in the dark is mostly listening: the water tells you where the rock is before your eyes do.',
+    'If both lights burn tonight, two ships come home. That is the whole of it, written plain, so I do not forget.',
+    'The fog is thicker toward the far rock, and it swallows sound. I will ring nothing out there; the light must do the talking.',
+    'Tomas used to polish the far lamp until it shone like a second moon, and then sit beside it as if it were company.'
+  ];
+  var journalCh2Idx = 0;
+
+  function readJournalCh2() {
+    var entry = journalEntriesCh2[journalCh2Idx % journalEntriesCh2.length];
+    journalCh2Idx++;
+    state.journalRead = true;
+    say('Mara', entry);
+    setHint('The journal remembers the far rock.');
+  }
+
+  var pipJokesCh2 = [
+    'Pip rides in the boat like a captain who has never once rowed.',
+    'Pip has claimed the far rock already. He has not been there, but the claiming is the important part.',
+    'Pip tried to eat the flint. The flint won. Pip is pretending it never happened.',
+    'Pip is jealous of the second lantern. It gets its own rock, its own beam, and it never once stole his fish.',
+    'Pip says the second ship should hurry up. He has places to be, and by places he means this roof.',
+    'Pip supervised the rowing. Supervision, in his view, is sitting very still and looking disappointed.',
+    'Pip asked if the far lantern needs a gull. It does not. He has applied anyway.',
+    'Pip thinks two lanterns means twice the moths. He calls that a promotion.'
+  ];
+  var pipCh2Idx = 0;
+
+  function talkPipCh2() {
+    var joke = pipJokesCh2[pipCh2Idx % pipJokesCh2.length];
+    pipCh2Idx++;
+    chimePip();
+    say('Pip', joke);
+  }
+
+  function soundOar() {
+    var a = ensureAudio();
+    if (!a) return;
+    tone(150, 0, 0.4, 0.22, 'sine');
+    tone(90, 0.18, 0.5, 0.18, 'triangle');
+    tone(210, 0.4, 0.35, 0.12, 'sine');
+  }
+
+  function soundWaves() {
+    var a = ensureAudio();
+    if (!a) return;
+    tone(170, 0, 0.9, 0.1, 'sine');
+    tone(110, 0.3, 1.0, 0.12, 'sine');
+    tone(230, 0.6, 0.8, 0.08, 'triangle');
+    tone(140, 1.0, 0.9, 0.09, 'sine');
+  }
+
+  function soundSplash() {
+    var a = ensureAudio();
+    if (!a) return;
+    tone(320, 0, 0.25, 0.16, 'sine');
+    tone(180, 0.1, 0.4, 0.18, 'triangle');
+    tone(90, 0.3, 0.6, 0.14, 'sine');
+  }
+
+  function soundRow() {
+    var a = ensureAudio();
+    if (!a) return;
+    tone(130, 0, 0.35, 0.2, 'sine');
+    tone(200, 0.35, 0.25, 0.14, 'triangle');
+    tone(130, 0.7, 0.35, 0.2, 'sine');
+    tone(200, 1.05, 0.25, 0.14, 'triangle');
+  }
+
+  function soundLanternTwo() {
+    var a = ensureAudio();
+    if (!a) return;
+    tone(392, 0, 0.35, 0.2, 'sine');
+    tone(523, 0.12, 0.4, 0.2, 'sine');
+    tone(659, 0.24, 0.55, 0.18, 'sine');
+    tone(784, 0.4, 0.9, 0.15, 'sine');
+    tone(1046, 0.6, 1.0, 0.12, 'sine');
+  }
+
+  /* ---- Chapter Two: the second light (edit 5 of 6) ---- */
+  state.chapterTwo = false;
+  state.secondLit = false;
+  /* Step counter now runs to six (ch. 1: 1-4, ch. 2: 5-6). */
+  setStep = function (n, label) {
+    var el = document.getElementById('steps');
+    if (el) { el.textContent = 'Step ' + n + ' of 6' + (label ? ' — ' + label : ''); }
+  };
+  /* Win overlay pieces, and the Continue button (created here, in script). */
+  var winOverlay = document.getElementById('win'), winTextEl = document.getElementById('winText'), winStatsEl = document.getElementById('winStats');
+  var continueBtn = document.createElement('button');
+  continueBtn.id = 'btnContinue';
+  continueBtn.type = 'button';
+  continueBtn.textContent = 'Continue — Chapter Two';
+  continueBtn.style.display = 'none';
+  if (winOverlay) { winOverlay.appendChild(continueBtn); }
+  continueBtn.addEventListener('click', function () { startChapterTwo(); });
+  /* Chapter-one win is now an interlude; the final win needs both lights. */
+  var _winGameCh1 = winGame;
+  winGame = function () {
+    if (winOverlay) { winOverlay.style.display = ''; }
+    _winGameCh1();
+    if (state.chapterTwo) {
+      continueBtn.style.display = 'none';
+      state.secondLit = true;
+      if (winTextEl) { winTextEl.textContent = 'Both Lights Burning'; }
+      if (winStatsEl) { winStatsEl.textContent += ' Both lanterns are burning and both ships are safe tonight — every light on Gull Rock is lit.'; }
+    } else {
+      continueBtn.style.display = '';
+      if (winTextEl) { winTextEl.textContent = 'Chapter One — The First Light'; }
+      if (winStatsEl) { winStatsEl.textContent += ' The Meridian is safe — but a second lantern stands dark on the far rock, and another ship is feeling its way through the fog. Press Continue to row out and light it.'; }
+    }
+  };
+  /* Starting chapter two: hide the overlay, resume the night, set the new goal. */
+  function startChapterTwo() {
+    if (winOverlay) { winOverlay.classList.remove('show'); winOverlay.style.display = 'none'; }
+    continueBtn.style.display = 'none';
+    state.won = false;
+    state.chapterTwo = true;
+    ch2.started = true;
+    setObjective('Light the second lantern on the far rock');
+    setStep(5, 'Reach the far rock');
+    setHint('The boathouse first — fresh oil and the flint — then row out to the far rock.');
+    say('Mara', 'The Meridian is safe — but listen. Out past the fog the second lantern on the far rock is dark, and another ship is groping through the mist. Same sea, same night. Let us go and light it, Pip.');
+    if (typeof pokeIdle === 'function') { pokeIdle(); }
+  }
+  /* Hints for steps 5 and 6; chapter one keeps its own hints. */
+  var _nextHintCh1 = nextHint;
+  nextHint = function () {
+    if (state.chapterTwo) {
+      var beam2 = document.getElementById('beam2');
+      var lit2 = beam2 && beam2.classList.contains('on');
+      if (!state.rowed) { return 'First the boathouse — fill the oil can and take the flint — then row the boat out to the far rock.'; }
+      if (!state.secondWick) { return 'Climb the far rock and set the spare wick in the second lantern.'; }
+      if (!lit2) { return 'Oil in the lantern, then strike the flint — the second light is almost burning.'; }
+      return 'Both lights are burning. The night is safe.';
+    }
+    return _nextHintCh1();
+  };
+  /* Reset must also unwind chapter two. */
+  var _resetGameCh1 = resetGame;
+  resetGame = function () {
+    _resetGameCh1();
+    state.chapterTwo = false;
+    state.secondLit = false;
+    state.rowed = false;
+    state.climbed = false;
+    state.secondWick = false;
+    state.secondWickPlaced = false;
+    state.secondOilPoured = false;
+    state.secondLanternLit = false;
+    state.finalWon = false;
+    ch2.started = false;
+    ch2.oilRefilled = false;
+    ch2.flintFound = false;
+    ch2.wickFound = false;
+    ch2.rowed = false;
+    ch2.climbed = false;
+    ch2.secondWick = false;
+    ch2.secondOiled = false;
+    ch2.secondLit = false;
+    ch2.finalWon = false;
+    ch2.rowing = false;
+    nestSeenCh2 = false;
+    hasGoldenFeatherCh2 = false;
+    nestIntroSaidCh2 = false;
+    featherWinSaidCh2 = false;
+    continueBtn.style.display = 'none';
+    var b2 = document.getElementById('beam2'), h2 = document.getElementById('halo2');
+    if (b2) { b2.classList.remove('on'); }
+    if (h2) { h2.classList.remove('on'); }
+    var boatEl = document.getElementById('boat');
+    if (boatEl) { boatEl.style.transition = ''; boatEl.style.transform = ''; }
+    var flintSlot = document.getElementById('slot-flint');
+    if (flintSlot) { flintSlot.style.display = 'none'; flintSlot.classList.remove('selected'); }
+  };
+  var againBtnEl = document.getElementById('againBtn');
+  if (againBtnEl) { againBtnEl.removeEventListener('click', _resetGameCh1); againBtnEl.addEventListener('click', resetGame); }
+  /* Wire the chapter-two journal, Pip jokes and new sounds (edit 4 leftovers). */
+  function _ch2Variant(keys, ch2fn) {
+    keys.forEach(function (k) {
+      if (typeof actions[k] === 'function') {
+        var orig = actions[k];
+        actions[k] = function () { if (state.chapterTwo) { ch2fn(); } else { orig(); } };
+      }
+    });
+  }
+  function _withSound(keys, snd) {
+    if (typeof snd !== 'function') { return; }
+    keys.forEach(function (k) {
+      if (typeof actions[k] === 'function') {
+        var orig = actions[k];
+        actions[k] = function () { snd(); orig(); };
+      }
+    });
+  }
+  if (typeof actions === 'object' && actions) {
+    if (typeof readJournalCh2 === 'function') { actions.readJournalCh2 = actions.journalCh2 = readJournalCh2; _ch2Variant(['logbook'], readJournalCh2); }
+    if (typeof talkPipCh2 === 'function') { actions.talkPipCh2 = actions.pipCh2 = talkPipCh2; _ch2Variant(['gull'], talkPipCh2); }
+    _withSound(['boathouse'], soundWaves);
+    _withSound(['row', 'rowBoat', 'boat'], soundRow);
+    _withSound(['row', 'rowBoat', 'boat'], soundOar);
+    _withSound(['row', 'rowBoat', 'boat'], soundSplash);
+    _withSound(['lanternTwo', 'lantern2', 'secondLantern'], soundLanternTwo);
+  }
+  /* ---- chapter 2, edit 6: gull nest on the far rock, golden feather, fog-rowing lines ---- */
+  var nestPipLinesCh2 = [
+    'I built this nest myself, feather by feather, and from up here both lanterns are mine \u2014 you only keep them, Mara!',
+    'The golden feather? I took it from the setting sun. If the second lantern does not light, I am taking it back!',
+    'The other gulls are jealous of me \u2014 their nests have no lantern, and no Mara to bring them oil.',
+    'When both lights burn, I will keep watch from here \u2014 ships pass, I squawk, you ring the bell.'
+  ];
+  var nestPipIndexCh2 = 0;
+  var hasGoldenFeatherCh2 = false;
+  var nestSeenCh2 = false;
+  var nestIntroSaidCh2 = false;
+  var featherWinSaidCh2 = false;
+  var maraRowingLinesCh2 = [
+    'The fog lay on the water like a wet curtain, and every stroke of the oar made a muffled sound, as if the sea itself were holding its breath.',
+    'Mara looked at a star flickering through the fog and told herself, I will not lose my way \u2014 the second lantern is right there, behind this whiteness.',
+    'Her hands were burning from rowing, but the smell of salt and fresh oil reminded her of her father, who rowed through the fog just like this.',
+    'The boat rose over a small wave and Mara laughed \u2014 not even the fog can stop someone whose destination is lit.',
+    'The fog grew so thick that Mara heard only the sound of the oar and her own breathing \u2014 then suddenly a faint light winked from the far rock, and her heart settled.'
+  ];
+  var maraRowingIndexCh2 = 0;
+  function sayRowingLineCh2() {
+    var line = maraRowingLinesCh2[maraRowingIndexCh2 % maraRowingLinesCh2.length];
+    maraRowingIndexCh2++;
+    say('Mara', line);
+  }
+  function visitNestCh2() {
+    if (!state.rowed) {
+      say('Mara', 'The nest is only a dark speck on the rock from here \u2014 we must row the boat closer so Pip will tell us his secret.');
+      setHint('Row the boat to the far rock first.');
+      return;
+    }
+    if (!nestSeenCh2) {
+      nestSeenCh2 = true;
+      hasGoldenFeatherCh2 = true;
+      soundFlintSpark();
+      say('Pip', nestPipLinesCh2[0]);
+      setTimeout(function () {
+        say('Mara', 'Mara lifted the golden feather carefully from the nest \u2014 it was warm, like a scrap of sunset light that Pip had kept for foggy days.');
+      }, 2600);
+      setHint('You took the golden feather \u2014 set it above the second lantern\u2019s lamp.');
+      return;
+    }
+    var line = nestPipLinesCh2[1 + (nestPipIndexCh2 % (nestPipLinesCh2.length - 1))];
+    nestPipIndexCh2++;
+    say('Pip', line);
+  }
+  function sayFinalFeatherLineCh2() {
+    say('Mara', 'Mara set the golden feather above the second lantern\u2019s lamp so the light would pass through it \u2014 if this light catches too, no ship will ever be lost in the fog again.');
+    setHint('The wick is set \u2014 now pour the oil into the second lantern.');
+  }
+  journalEntriesCh2.push('The gull\u2019s nest on the far rock, where Pip sits every evening and watches both lanterns \u2014 they say a golden feather lies in that nest, holding the light.');
+  journalEntriesCh2.push('My father said a gull\u2019s golden feather is lucky \u2014 set it above the lamp, and its light travels farther through the fog, and ships see it sooner.');
+  journalEntriesCh2.push('Rowing in the fog is frightening, because the sound comes back and you think someone is following you \u2014 but if you row slowly and steadily, the fog parts on its own.');
+  journalEntriesCh2.push('The keeper before me built the second lantern \u2014 a man who said every second light is the shadow of the first, and without it, the sea is left half done.');
+  pipJokesCh2.push('Pip says the second lantern makes him jealous \u2014 now Mara has two lights and he has only one nest!');
+  pipJokesCh2.push('Pip showed off the golden feather and said he would not give it to any gull, even if they swept all the fog aside for him!');
+  pipJokesCh2.push('Pip winked at the second lantern and said if you ever go dark, I will light your place with this golden feather!');
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'n' || ev.key === 'N') { visitNestCh2(); }
+    if (ev.key === 'r' || ev.key === 'R') { sayRowingLineCh2(); }
+  });
+  var nestWatcherCh2 = setInterval(function () {
+    if (!state.rowed) { return; }
+    if (!nestIntroSaidCh2) {
+      nestIntroSaidCh2 = true;
+      sayRowingLineCh2();
+      setHint('A nest can be seen on the far rock \u2014 Pip is waiting there.');
+      return;
+    }
+    if (state.secondWickPlaced) {
+      if (hasGoldenFeatherCh2 && !featherWinSaidCh2) {
+        featherWinSaidCh2 = true;
+        sayFinalFeatherLineCh2();
+      }
+      clearInterval(nestWatcherCh2);
+    }
+  }, 1000);
+  setTimeout(function () {
+    if (window.__game) {
+      window.__game.visitNestCh2 = visitNestCh2;
+      window.__game.sayRowingLineCh2 = sayRowingLineCh2;
+      window.__game.sayFinalFeatherLineCh2 = sayFinalFeatherLineCh2;
+    }
+  }, 0);
   /* test hook (read-only state for the play-test harness) */
   window.__game = {
     state: state,
     actions: actions,
     select: select,
     talkToMara: talkToMara,
+    ringBell: useBell,
+    readLog: readLogbook,
+    petPip: talkToPip,
+    hint: nextHint,
     reset: resetGame,
     dialogueText: function(){ return dlgLine.textContent; }
   };
