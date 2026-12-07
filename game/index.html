@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>The Last Light of Gull Rock — a point &amp; click adventure</title>
 <style>
   :root{
@@ -40,6 +41,7 @@
     border-radius:8px; padding:6px 10px; pointer-events:auto;
   }
   #clock b{color:var(--gold-soft); font-size:14px;}
+  #steps{font-size:12px; color:var(--gold-soft); letter-spacing:1px;}
 
   /* ---------- hotspots ---------- */
   .hotspot{cursor:pointer; outline:none;}
@@ -51,6 +53,10 @@
   .hotspot .spark{fill:var(--gold-soft); opacity:0; animation:sparkle 2.6s ease-in-out infinite;}
   .hotspot:hover .ring, .hotspot:focus-visible .ring, .hotspot.kb-focus .ring{opacity:.95;}
   .hotspot:hover .spark, .hotspot:focus-visible .spark{opacity:1;}
+  /* idle nudge: rings breathe once so a first-time player sees where to click */
+  .hotspot.nudge .ring{opacity:.95; animation:spin 14s linear infinite, nudgePulse 1.6s ease-in-out 2;}
+  .hotspot.nudge .spark{opacity:1;}
+  @keyframes nudgePulse{0%,100%{opacity:.25;} 50%{opacity:.95;}}
   @keyframes spin{to{transform:rotate(360deg);}}
   @keyframes sparkle{0%,100%{opacity:.15; transform:scale(.8);} 50%{opacity:.95; transform:scale(1.15);}}
   .hotspot .spark{transform-origin:center; transform-box:fill-box;}
@@ -64,25 +70,26 @@
   /* ---------- dialogue ---------- */
   #dialogue{
     position:absolute; left:50%; transform:translateX(-50%);
-    bottom:96px; width:min(760px,92%); z-index:6; pointer-events:none;
+    bottom:96px; width:min(760px,92%); z-index:6;
     background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
-    padding:12px 16px 11px; min-height:64px; backdrop-filter:blur(2px);
+    padding:12px 16px 11px; min-height:64px; backdrop-filter:blur(2px); cursor:pointer;
   }
   #dialogue .who{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-bottom:3px;}
   #dialogue .line{font-size:16.5px; line-height:1.45; font-style:italic;}
   #dialogue .line .caret{display:inline-block; width:8px; animation:blink 1s steps(1) infinite; color:var(--gold);}
+  #dialogue .skip{font-size:11px; color:var(--ink-dim); text-align:right; font-style:normal; margin-top:2px;}
   @keyframes blink{50%{opacity:0;}}
 
   /* ---------- inventory ---------- */
   #inventory{
     position:absolute; left:50%; transform:translateX(-50%); bottom:14px; z-index:6;
-    display:flex; align-items:center; gap:10px; pointer-events:none;
+    display:flex; align-items:center; gap:10px;
     background:var(--panel); border:1px solid var(--panel-border); border-radius:12px;
     padding:8px 14px;
   }
   #inventory .inv-title{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ink-dim); margin-right:2px;}
   .slot{
-    width:64px; height:64px; border-radius:10px; cursor:pointer; pointer-events:auto;
+    width:64px; height:64px; border-radius:10px; cursor:pointer;
     border:2px solid rgba(244,234,216,.22); background:rgba(244,234,216,.06);
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     transition:border-color .15s, background .15s, transform .1s; position:relative;
@@ -183,7 +190,7 @@
     </defs>
 
     <!-- sky -->
-    <rect x="0" y="0" width="1280" height="360" fill="url(#sky)"/>
+    <rect x="0" y="0" width="1280" height="500" fill="url(#sky)"/>
     <g fill="#f4ead8">
       <circle cx="90" cy="70" r="1.6" opacity=".8"/><circle cx="210" cy="120" r="1.2" opacity=".6"/>
       <circle cx="330" cy="55" r="1.8" opacity=".9"/><circle cx="470" cy="95" r="1.1" opacity=".5"/>
@@ -204,19 +211,19 @@
     </g>
 
     <!-- sea -->
-    <rect x="0" y="330" width="1280" height="390" fill="url(#sea)"/>
-    <polygon points="1000,330 1120,330 1180,535 940,535" fill="url(#moonpath)" opacity=".25"/>
+    <rect x="0" y="470" width="1280" height="250" fill="url(#sea)"/>
+    <polygon points="960,470 1150,470 1240,720 880,720" fill="url(#moonpath)" opacity=".7"/>
     <g class="waves" stroke="#8a7a8a" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round">
-      <path d="M40 370 q 30 -10 60 0 t 60 0 t 60 0"/>
-      <path d="M300 410 q 30 -10 60 0 t 60 0 t 60 0"/>
-      <path d="M700 390 q 30 -10 60 0 t 60 0 t 60 0"/>
-      <path d="M1020 440 q 30 -10 60 0 t 60 0 t 60 0"/>
-      <path d="M180 470 q 30 -10 60 0 t 60 0 t 60 0"/>
-      <path d="M820 490 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M40 520 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M300 560 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M700 540 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M1020 590 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M180 640 q 30 -10 60 0 t 60 0 t 60 0"/>
+      <path d="M820 660 q 30 -10 60 0 t 60 0 t 60 0"/>
     </g>
     <!-- the Meridian, seen through the telescope -->
     <g id="ship" opacity="0">
-      <g transform="translate(0,-140)">
+      <g transform="translate(0,0)">
         <path d="M905 468 l 70 0 l -8 14 l -54 0 z" fill="#1c1a2e"/>
         <rect x="930" y="440" width="4" height="28" fill="#1c1a2e"/>
         <rect x="952" y="440" width="4" height="28" fill="#1c1a2e"/>
@@ -227,12 +234,11 @@
     </g>
 
     <!-- rocks + headland -->
-    <path d="M0 720 L0 480 Q 200 458 420 476 Q 640 494 900 474 Q 1100 460 1280 478 L1280 720 Z" fill="url(#rock)"/>
     <path d="M0 720 L0 560 Q 60 520 130 548 Q 210 580 300 552 Q 380 528 470 560 L 520 720 Z" fill="url(#rock)"/>
     <path d="M760 720 L820 600 Q 900 560 990 585 Q 1100 615 1180 580 Q 1240 560 1280 585 L1280 720 Z" fill="url(#rock)"/>
     <path d="M330 720 L360 640 Q 420 610 500 632 Q 560 650 620 636 L 660 720 Z" fill="#232338"/>
     <!-- grass tufts -->
-    <g transform="translate(0,-130)" stroke="#4d5a3a" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <g stroke="#4d5a3a" stroke-width="2.5" fill="none" stroke-linecap="round">
       <path d="M120 600 q -4 -16 2 -26 M132 602 q 2 -18 8 -26 M144 601 q 8 -14 14 -20"/>
       <path d="M860 640 q -4 -16 2 -26 M872 642 q 2 -18 8 -26 M884 641 q 8 -14 14 -20"/>
       <path d="M420 668 q -4 -14 2 -24 M432 670 q 2 -16 8 -24"/>
@@ -265,7 +271,6 @@
     </g>
 
     <!-- ============ COTTAGE ============ -->
-    <g transform="translate(0,-120)">
     <g id="cottage">
       <rect x="560" y="540" width="210" height="120" rx="6" fill="url(#cottageWall)"/>
       <path d="M545 548 L665 478 L785 548 Z" fill="#6e3f36"/>
@@ -285,10 +290,8 @@
       <circle cx="726" cy="622" r="4" fill="#e8b64c"/>
       <rect x="688" y="580" width="46" height="80" rx="6" fill="none" stroke="#2c1e16" stroke-width="2"/>
     </g>
-    </g>
 
     <!-- ============ SEA CHEST (hotspot 2) ============ -->
-    <g transform="translate(0,-135)">
     <g id="chest">
       <g id="chestBody">
         <rect x="800" y="622" width="86" height="44" rx="6" fill="#5a3a22"/>
@@ -303,10 +306,8 @@
       </g>
       <rect id="chestLock" x="838" y="614" width="12" height="14" rx="3" fill="#e8b64c" stroke="#8a6a20" stroke-width="1.5"/>
     </g>
-    </g>
 
     <!-- ============ TELESCOPE (hotspot 3) ============ -->
-    <g transform="translate(0,-135)">
     <g id="telescope">
       <line x1="1010" y1="600" x2="985" y2="664" stroke="#3a2c1c" stroke-width="5" stroke-linecap="round"/>
       <line x1="1010" y1="600" x2="1035" y2="664" stroke="#3a2c1c" stroke-width="5" stroke-linecap="round"/>
@@ -318,10 +319,10 @@
         <rect x="950" y="582" width="14" height="12" rx="3" fill="#4a3410"/>
       </g>
     </g>
-    </g>
 
     <!-- ============ MARA, THE KEEPER (click her for dialogue) ============ -->
-    <g transform="translate(0,-128)">
+    <!-- shifted left so she stands clear of the dialogue box -->
+    <g transform="translate(-498,0)">
     <g id="mara" class="bob" style="cursor:pointer" tabindex="0" role="button" aria-label="Mara, the lighthouse keeper">
       <ellipse cx="648" cy="668" rx="26" ry="6" fill="#000" opacity=".35"/>
       <!-- boots -->
@@ -356,21 +357,17 @@
       <circle class="spark" cx="306" cy="108" r="5"/>
       <text class="hotspot-label" x="258" y="86" text-anchor="middle">The great lantern</text>
     </g>
-    <g transform="translate(0,-135)">
     <g class="hotspot" id="hs-chest" data-hotspot="chest" tabindex="0" role="button" aria-label="The old sea chest">
       <rect x="788" y="580" width="112" height="96" fill="transparent"/>
       <circle class="ring" cx="843" cy="628" r="52"/>
       <circle class="spark" cx="884" cy="596" r="5"/>
       <text class="hotspot-label" x="843" y="578" text-anchor="middle">The old sea chest</text>
     </g>
-    </g>
-    <g transform="translate(0,-135)">
     <g class="hotspot" id="hs-telescope" data-hotspot="telescope" tabindex="0" role="button" aria-label="The brass telescope">
       <rect x="940" y="556" width="130" height="116" fill="transparent"/>
       <circle class="ring" cx="1010" cy="606" r="56"/>
       <circle class="spark" cx="1058" cy="566" r="5"/>
       <text class="hotspot-label" x="1010" y="548" text-anchor="middle">The brass telescope</text>
-    </g>
     </g>
 
     <!-- painted grain over everything -->
@@ -382,12 +379,13 @@
     <h1>The Last Light of Gull Rock
       <small>A point &amp; click adventure &middot; light the lamp before midnight</small>
     </h1>
-    <div id="clock">Gull Rock &middot; <b id="clockTime">11:41 PM</b><br><span id="objective">Objective: light the great lantern</span></div>
+    <div id="clock">Gull Rock &middot; <b id="clockTime">11:41 PM</b><br><span id="objective">Objective: light the great lantern</span><br><span id="steps">Step 1 of 3 &middot; find the way</span></div>
   </div>
 
-  <div id="dialogue" aria-live="polite">
+  <div id="dialogue" aria-live="polite" title="Click to finish this line at once">
     <div class="who" id="dlgWho">Mara &middot; keeper of Gull Rock</div>
     <div class="line" id="dlgLine"></div>
+    <div class="skip">click the dialogue to skip typing &darr;</div>
   </div>
 
   <div id="inventory" role="group" aria-label="Inventory">
@@ -425,77 +423,116 @@
 <script>
 (function(){
   "use strict";
+
+  /* ---------- state ---------- */
   var state = {
     shipSeen:false, chestOpen:false, wick:false, oil:false, lit:false, won:false,
-    selected:null, clicks:0, startedAt:Date.now(), maraLine:0
+    selected:null, clicks:0, startedAt:Date.now(), maraLine:0, typing:false
   };
+  var currentText = '';
   var dlgLine = document.getElementById('dlgLine');
   var dlgWho  = document.getElementById('dlgWho');
   var hint    = document.getElementById('hint');
   var objective = document.getElementById('objective');
+  var stepsEl = document.getElementById('steps');
   var clockTime = document.getElementById('clockTime');
   var typeTimer = null;
+  var idleTimer = null;
 
-  /* ---------- dialogue (typewriter) ---------- */
+  /* ---------- dialogue (typewriter, click to skip) ---------- */
+  function finishTyping(){
+    if(typeTimer){ clearInterval(typeTimer); typeTimer = null; }
+    state.typing = false;
+    dlgLine.textContent = currentText;
+    var caret = document.createElement('span');
+    caret.className = 'caret'; caret.textContent = '\u258c';
+    dlgLine.appendChild(caret);
+  }
   function say(who, text){
     dlgWho.textContent = who;
+    currentText = text;
+    state.typing = true;
     if(typeTimer) clearInterval(typeTimer);
-    var i = 0; dlgLine.textContent = '';
+    var i = 0;
+    dlgLine.innerHTML = '';
     typeTimer = setInterval(function(){
       i++;
       dlgLine.textContent = text.slice(0, i);
-      if(i >= text.length){ clearInterval(typeTimer); typeTimer = null; }
+      if(i >= text.length) finishTyping();
     }, 14);
-    // instant full text for tests / reduced motion
-    if(window.__instantDialogue){ clearInterval(typeTimer); typeTimer=null; dlgLine.textContent = text; }
+    if(window.__instantDialogue){ finishTyping(); }
   }
+  document.getElementById('dialogue').addEventListener('click', function(){
+    if(state.typing) finishTyping();
+  });
+
   function setHint(t){ hint.textContent = t; }
   function setObjective(t){ objective.textContent = t; }
+
+  /* Step counter: 1 = find the way, 2 = open the chest, 3 = light the lamp. */
+  function setStep(n, label){
+    stepsEl.textContent = 'Step ' + n + ' of 3 \u00b7 ' + label;
+  }
+
+  /* ---------- idle nudge: if the player stalls, the hotspots breathe once ---------- */
+  var hotspots = Array.prototype.slice.call(document.querySelectorAll('.hotspot'));
+  function armIdleNudge(){
+    if(idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(function(){
+      if(state.won || state.lit) return;
+      hotspots.forEach(function(h){ h.classList.add('nudge'); });
+      setTimeout(function(){
+        hotspots.forEach(function(h){ h.classList.remove('nudge'); });
+      }, 3400);
+      armIdleNudge();
+    }, 9000);
+  }
+  function pokeIdle(){ hotspots.forEach(function(h){ h.classList.remove('nudge'); }); armIdleNudge(); }
 
   /* ---------- inventory ---------- */
   var slots = Array.prototype.slice.call(document.querySelectorAll('.slot'));
   function select(item){
     state.selected = (state.selected === item) ? null : item;
     slots.forEach(function(s){ s.classList.toggle('selected', s.dataset.item === state.selected); });
-    if(state.selected === 'oil') setHint('Oil can in hand — the great lantern is thirsty.');
-    else if(state.selected === 'key') setHint('Brass key in hand — what on this rock is locked?');
+    if(state.selected === 'oil') setHint('Oil can in hand \u2014 the great lantern is thirsty.');
+    else if(state.selected === 'key') setHint('Brass key in hand \u2014 what on this rock is locked?');
     else setHint('Click a glowing spot to look closer. Pick up an item, then click where it belongs.');
   }
   slots.forEach(function(s){
-    s.addEventListener('click', function(){ state.clicks++; select(s.dataset.item); });
+    s.addEventListener('click', function(){ state.clicks++; pokeIdle(); select(s.dataset.item); });
     s.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); state.clicks++; select(s.dataset.item); }
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); state.clicks++; pokeIdle(); select(s.dataset.item); }
     });
   });
 
   /* ---------- hotspot actions ---------- */
   function useTelescope(){
-    state.clicks++;
+    state.clicks++; pokeIdle();
     if(!state.shipSeen){
       state.shipSeen = true;
-      var ship = document.getElementById('ship');
-      ship.style.opacity = '1';
+      document.getElementById('ship').style.opacity = '1';
       say('Mara', '\u201CA ship \u2014 the Meridian, beating toward the rocks in this fog. She passes Gull Rock at midnight, and if the lamp is dark, she\u2019ll never see the reef.\u201D');
       setHint('The Meridian passes at midnight. The lamp must burn.');
       setObjective('Objective: light the great lantern before midnight');
+      setStep(1, 'find the way');
     } else {
       say('Mara', '\u201CShe\u2019s closer now. The fog is thickening, and midnight is coming whether the lamp burns or not.\u201D');
     }
   }
   function useChest(){
-    state.clicks++;
+    state.clicks++; pokeIdle();
     if(!state.chestOpen){
       if(state.selected === 'key'){
         state.chestOpen = true; state.wick = true;
         document.getElementById('chestLock').style.display = 'none';
         var lid = document.getElementById('chestLid');
         lid.style.transition = 'transform .8s ease';
-        lid.style.transformBox = 'fill-box';
-        lid.style.transformOrigin = '0% 0%';
-        lid.style.transform = 'rotate(-105deg)';
+        lid.style.transformOrigin = '800px 622px';
+        lid.style.transform = 'rotate(-62deg) translate(-6px,-4px)';
         say('Mara', '\u201CThe key turns. Inside: a spare wick, still dry, and my logbook. The wick goes in the lamp \u2014 now it only wants oil.\u201D');
         setHint('Wick fitted. The lamp needs oil now.');
         setObjective('Objective: pour oil into the great lantern');
+        setStep(2, 'wick fitted \u2014 now oil');
         select(null);
       } else {
         say('Mara', '\u201CLocked tight, and the salt has swollen the wood. The brass key should fit it \u2014 it\u2019s the only lock on this rock.\u201D');
@@ -506,7 +543,7 @@
     }
   }
   function useLantern(){
-    state.clicks++;
+    state.clicks++; pokeIdle();
     if(state.lit){
       say('Mara', '\u201CThere she burns \u2014 steady and gold, all the way to the horizon. Let the Meridian come.\u201D');
       return;
@@ -526,6 +563,7 @@
       say('Mara', '\u201CThe oil catches \u2014 and the light goes out across the water like a thrown rope. Hold on, Meridian. Hold on.\u201D');
       setHint('The lamp burns!');
       setObjective('Objective: done \u2014 the light is lit');
+      setStep(3, 'the light is lit');
       setTimeout(winGame, 2600);
     } else if(!state.wick){
       say('Mara', '\u201CDark and dry. The wick is burnt clean out \u2014 the spare is in my sea chest, and the chest is locked.\u201D');
@@ -542,7 +580,7 @@
     '\u201CThe gulls left at dusk. When the gulls leave early, the fog is coming in thick. Best hurry, friend.\u201D'
   ];
   function talkToMara(){
-    state.clicks++;
+    state.clicks++; pokeIdle();
     say('Mara', maraLines[state.maraLine % maraLines.length]);
     state.maraLine++;
   }
@@ -552,8 +590,9 @@
     state.won = true;
     var secs = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
     var mm = Math.floor(secs / 60), ss = ('0' + (secs % 60)).slice(-2);
+    var shown = state.shipSeen ? '11:59' : '11:57';
     document.getElementById('winStats').textContent =
-      'Lit in ' + mm + ':' + ss + '  ·  ' + state.clicks + ' clicks  ·  Gull Rock, 11:5' + (state.shipSeen ? '9' : '7') + ' PM';
+      'Lit in ' + mm + ':' + ss + '  \u00b7  ' + state.clicks + ' clicks  \u00b7  Gull Rock, ' + shown + ' PM';
     document.getElementById('win').classList.add('show');
     document.getElementById('againBtn').focus();
   }
@@ -572,13 +611,15 @@
     document.getElementById('win').classList.remove('show');
     slots.forEach(function(s){ s.classList.remove('selected'); });
     setObjective('Objective: light the great lantern');
+    setStep(1, 'find the way');
     setHint('Click a glowing spot to look closer. Pick up an item, then click where it belongs.');
     say('Mara', '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D');
+    armIdleNudge();
   }
 
   /* ---------- wiring ---------- */
   var actions = { lantern: useLantern, chest: useChest, telescope: useTelescope };
-  Array.prototype.slice.call(document.querySelectorAll('.hotspot')).forEach(function(h){
+  hotspots.forEach(function(h){
     h.addEventListener('click', function(){ actions[h.dataset.hotspot](); });
     h.addEventListener('keydown', function(e){
       if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); actions[h.dataset.hotspot](); }
@@ -615,7 +656,9 @@
   }, 20000);
 
   /* opening line */
+  setStep(1, 'find the way');
   say('Mara', '\u201CThe lamp must burn tonight, or the Meridian will strike the rocks. I\u2019ve kept this light for thirty years \u2014 I won\u2019t lose it to one foggy night.\u201D');
+  armIdleNudge();
 
   /* test hook (read-only state for the play-test harness) */
   window.__game = {
